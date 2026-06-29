@@ -1,0 +1,2675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Bed Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Cape Cod Summer palette */
+    --sand:#F7F3EA;        /* Sailcloth — background */
+    --sand-deep:#EAE0CB;   /* light dune band */
+    --ink:#1C3D5A;         /* Atlantic Navy */
+    --ink-soft:#6E6A60;    /* weathered shingle (legible) */
+    --line:#DAD0BA;
+    --coral:#9E2B3E;       /* Cranberry — alerts / accents / over-capacity */
+    --seafoam:#6E97C0;     /* Hydrangea Blue — focus / secondary accent */
+    --paper:#FCF8EF;       /* card surface */
+    --good:#4F7E6F;        /* sea-green — success */
+    --warnbg:#F1DEE0;      /* pale cranberry */
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{margin:0; background:var(--sand); color:var(--ink);
+    font-family:'Hanken Grotesk',system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px; line-height:1.45; display:flex; flex-direction:column; min-height:100vh;}
+
+  .corner,.bedcol .room,thead th.date .wd,thead th.date .io,.field label,.saved-pill,.party .ptype,.pdates label,.ppref label,.legend,.issuesbar .box .toggle,.people-view th,header.app .sub{font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,monospace;}
+  header.app{background:var(--ink); color:var(--paper); padding:15px 22px 13px;}
+  header.app h1{margin:0; font-size:23px; font-weight:400; letter-spacing:.01em; font-family:'Fraunces',Georgia,serif; font-style:italic;}
+  header.app .sub{margin-top:2px; font-size:12px; letter-spacing:.10em; text-transform:uppercase; color:#AEC2D6;}
+
+  .controls{display:flex; flex-wrap:wrap; align-items:flex-end; gap:11px 18px;
+    padding:11px 22px; background:var(--paper); border-bottom:1px solid var(--line);}
+  .field{display:flex; flex-direction:column; gap:4px;}
+  .field label{font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); font-weight:700;}
+  .field input,.field select{padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); font-size:14px;}
+  .field input[type="number"]{width:68px;}
+  .field select{min-width:160px;}
+  .spacer{flex:1 1 auto;}
+
+  button{font:inherit; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink);
+    padding:7px 12px; border-radius:6px; font-size:13px; font-weight:600;
+    transition:background .12s,border-color .12s,color .12s;}
+  button:hover{background:var(--sand-deep);}
+  button.primary{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+  button.primary:hover{background:#14304A;}
+  button.ghost{background:transparent;}
+  button.danger:hover{background:var(--warnbg); border-color:var(--coral); color:var(--coral);}
+  button.mini{padding:4px 9px; font-size:12px;}
+  .btn-row{display:flex; flex-wrap:wrap; gap:7px; align-items:flex-end;}
+
+  .saved-pill{display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--good); white-space:nowrap;}
+  .saved-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--good);}
+  .saved-pill.warn{color:var(--coral);} .saved-pill.warn .dot{background:var(--coral);}
+
+  .body{display:flex; flex:1 1 auto; min-height:0; align-items:stretch;}
+  aside.rail{flex:0 0 auto; width:clamp(248px, 26vw, 318px); min-width:0; background:var(--paper); border-right:1px solid var(--line); overflow-y:auto; overflow-x:hidden; padding:15px;}
+  body.rail-collapsed aside.rail{display:none;}
+  main.work{flex:1 1 auto; min-width:0; display:flex; flex-direction:column;}
+
+  .rail h2{font-size:11px; letter-spacing:.10em; text-transform:uppercase; color:var(--ink-soft); margin:0 0 8px; font-weight:700;
+    display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .rail section+section{margin-top:20px; padding-top:16px; border-top:1px solid var(--line);}
+  .hint{font-size:11.5px; color:var(--ink-soft);}
+
+  /* add-guest form */
+  .addform{background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:12px;}
+  .addform .row{display:flex; gap:6px; margin-bottom:7px;}
+  .addform .row:last-child{margin-bottom:0;}
+  .addform input,.addform select{padding:6px 8px; border:1px solid var(--line); border-radius:6px; font-size:13.5px; width:100%;}
+  .addform .dates{display:flex; gap:6px;}
+  .addform .dates .field2{flex:1; display:flex; flex-direction:column; gap:2px;}
+  .addform .dates label{font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); font-weight:700;}
+  .memberfields{display:flex; flex-direction:column; gap:6px;}
+
+  /* party cards */
+  .party{border:1px solid var(--line); border-left-width:5px; border-radius:8px; background:#fff; padding:10px; margin-bottom:10px;}
+  .party .phead{display:flex; align-items:center; gap:7px; margin-bottom:7px;}
+  .party .pname{flex:1 1 auto; font-weight:700; font-size:14.5px; border:1px solid transparent; border-radius:5px; padding:3px 5px;}
+  .party .pname:focus{outline:none; border-color:var(--line); background:var(--paper);}
+  .party .ptype{font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-soft); font-weight:700;}
+  .party .pdates{display:flex; gap:6px; margin-bottom:8px;}
+  .party .pdates .f{flex:1; display:flex; flex-direction:column; gap:2px;}
+  .party .pdates label{font-size:9.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); font-weight:700;}
+  .party .pdates input{padding:5px 6px; border:1px solid var(--line); border-radius:5px; font-size:12.5px;}
+  .party .pn{font-size:11px; color:var(--ink-soft); margin-bottom:6px;}
+  .party .ppref{display:flex; align-items:center; gap:7px; margin:0 0 8px;}
+  .party .ppref label{font-size:9.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); font-weight:700;}
+  .party .ppref select, .party .ppref input{flex:1 1 auto; padding:5px 6px; border:1px solid var(--line); border-radius:5px; font-size:12.5px; background:#fff;}
+  .party .ppref label{min-width:62px;}
+  .member{display:flex; flex-direction:column; gap:3px; margin:4px 0;}
+  .member .member-main{display:flex; align-items:center; gap:6px;}
+  .member .mtimes{display:flex; align-items:center; gap:4px; padding-left:2px; flex-wrap:wrap;}
+  .member .mtimes .mt-lab{font-size:9px; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-soft);}
+  .member .mtimes .mt-sel{padding:2px 4px; border:1px solid var(--line); border-radius:5px; background:#fff; font-size:11px; color:var(--ink);}
+  .member input.mname{flex:1 1 auto; padding:5px 7px; border:1px solid var(--line); border-radius:5px; font-size:13px;}
+  .member .seat{font-size:11px; color:var(--ink-soft); min-width:74px; text-align:right;}
+  .member .seat.seated{color:var(--good); font-weight:700;}
+  .member .seat .gapdot{color:var(--coral); font-weight:800; margin-left:5px;}
+  .pill-btn{border:1px solid var(--line); background:#fff; border-radius:999px; padding:3px 9px; font-size:11.5px; cursor:pointer; font-weight:600;}
+  .pill-btn:hover{background:var(--sand-deep);}
+  .pill-btn.armed{outline:2px solid var(--coral); outline-offset:1px;}
+  .pill-btn[draggable="true"]{cursor:grab;}
+  .pill-btn[draggable="true"]:active{cursor:grabbing;}
+  .iconbtn{border:1px solid var(--line); background:#fff; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:12px;}
+  .iconbtn:hover{background:var(--warnbg); border-color:var(--coral); color:var(--coral);}
+  .pactions{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+
+  .drop-remove{margin-top:10px; font-size:11.5px; color:var(--ink-soft); border:1px dashed var(--line); border-radius:8px; padding:9px 10px; text-align:center;}
+  @media (pointer:coarse){ .drop-remove{display:none;} }   /* drag-only; touch uses the x / editor instead */
+  /* toast (always visible, above drawer + modals) */
+  .toast{position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:var(--paper); font-size:13.5px; font-weight:600; line-height:1.35;
+    padding:11px 16px; border-radius:10px; box-shadow:0 10px 30px rgba(20,30,40,.35); max-width:min(420px,92vw);
+    z-index:3000; opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .toast.warn{background:var(--coral);}
+  /* custom tooltips */
+  #tip{position:fixed; z-index:5000; background:var(--ink); color:var(--paper); font-size:12px; font-weight:600; line-height:1.4;
+    padding:6px 10px; border-radius:7px; max-width:264px; box-shadow:0 8px 24px rgba(20,30,40,.32);
+    pointer-events:none; opacity:0; transition:opacity .12s ease; white-space:normal;}
+  #tip.show{opacity:1;}
+  /* guided tour */
+  #tourLayer{position:fixed; inset:0; z-index:4000; pointer-events:none;}
+  #tourLayer.on{pointer-events:auto;}
+  #tourSpot{position:absolute; border-radius:10px; box-shadow:0 0 0 9999px rgba(20,30,40,.55); border:2px solid var(--paper); pointer-events:none; transition:left .2s,top .2s,width .2s,height .2s;}
+  #tourCard{position:absolute; max-width:min(330px,92vw); background:var(--paper); border:1px solid var(--line); border-radius:12px; box-shadow:0 16px 44px rgba(20,30,40,.42); padding:16px 18px; pointer-events:auto;}
+  #tourCard h4{margin:0 0 6px; font-family:'Fraunces',Georgia,serif; font-style:italic; font-size:18px; color:var(--ink);}
+  #tourCard p{margin:0 0 14px; font-size:13.5px; line-height:1.5; color:var(--ink-soft);}
+  #tourCard .tour-row{display:flex; align-items:center; gap:8px;}
+  #tourCard .tour-step{font-size:11px; color:var(--ink-soft); margin-right:auto;}
+  #tourCard .tour-skip{background:transparent; border:none; color:var(--ink-soft); font-size:12px; cursor:pointer; text-decoration:underline; padding:4px 6px;}
+  #tip::after{content:""; position:absolute; left:var(--ax,50%); top:var(--ay,-5px); width:9px; height:9px; background:var(--ink); transform:translateX(-50%) rotate(45deg);}
+  .drop-remove.over{border-color:var(--coral); color:var(--coral); background:var(--warnbg);}
+
+  /* editor */
+  .room-edit{border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:10px; background:#fff;}
+  .room-edit .rhead{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px;}
+  .room-edit .rhead input{flex:1 1 auto; padding:6px 8px; border:1px solid var(--line); border-radius:6px; font-weight:700;}
+  .notes-in{width:100%; padding:5px 8px; border:1px solid var(--line); border-radius:6px; font-size:12.5px; margin:2px 0 8px; background:var(--paper);}
+  .bed-edit{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:5px 0;}
+  .bed-edit input.lbl{flex:1 1 90px; min-width:78px; padding:5px 8px; border:1px solid var(--line); border-radius:6px;}
+  .bed-edit input.cap{width:54px; padding:5px 6px; border:1px solid var(--line); border-radius:6px;}
+  .bed-edit select.btype{flex:0 1 130px; min-width:104px; padding:5px 6px; border:1px solid var(--line); border-radius:6px; font-size:12px; background:#fff; color:var(--ink);}
+  .bed-edit .cap-lab{font-size:11px; color:var(--ink-soft);}
+  .bed-edit .p2-lab{font-size:11px; color:var(--ink-soft); display:flex; align-items:center; gap:3px; white-space:nowrap; cursor:pointer;}
+  .bedcol .p2tag{font-size:9px; font-weight:700; letter-spacing:.06em; color:var(--ink-soft); border:1px solid var(--line); border-radius:4px; padding:0 4px; cursor:help; background:var(--sand);}
+  .bed-note{display:block; width:100%; margin:0 0 8px; padding:4px 8px; border:1px solid var(--line); border-radius:6px; font-size:12px; background:var(--paper);}
+  .editor-actions{display:flex; flex-wrap:wrap; gap:7px; margin-top:6px;}
+  .collapsed{display:none;}
+
+  /* status + legend */
+  .statusbar{position:sticky; top:0; z-index:9; background:var(--sand-deep); border-bottom:1px solid var(--line);
+    padding:8px 16px; font-size:13px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+  .statusbar .armed-name{color:var(--coral); font-weight:700;}
+  .statusbar .counts{color:var(--ink-soft); font-size:12px;}
+  .statusbar .right{margin-left:auto; display:flex; gap:7px; align-items:center; flex-wrap:wrap;}
+  .legend{display:flex; gap:14px; align-items:center; padding:6px 16px; background:var(--paper); border-bottom:1px solid var(--line); font-size:11.5px; color:var(--ink-soft); flex-wrap:wrap;}
+  .legend .k{display:inline-flex; align-items:center; gap:5px;}
+  .legend .sw{width:18px; height:11px; border-radius:3px; display:inline-block;}
+  .sw.checkin{background:#6E97C026; border-left:4px solid var(--seafoam);}
+  .sw.checkout{background:#6E97C026; border-right:4px solid var(--seafoam);}
+  .sw.strip{background:var(--warnbg); border:1px solid var(--coral);}
+  .sw.conflict{background:var(--warnbg); border:1px dashed var(--coral);}
+
+  /* grid */
+  .grid-wrap{overflow:auto; flex:1 1 auto; padding-bottom:30px; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; position:relative;}
+  .get-started{padding:26px 18px;}
+  .get-started .gs-card{max-width:460px; margin:8px auto 0; background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:22px 24px; box-shadow:0 8px 26px rgba(28,61,90,.08);}
+  .get-started h3{font-family:'Fraunces',Georgia,serif; font-style:italic; font-size:22px; color:var(--ink); margin:0 0 12px;}
+  .get-started ol{margin:0 0 16px; padding-left:20px; color:var(--ink); font-size:14px; line-height:1.7;}
+  .get-started ol b{color:var(--ink);}
+  .get-started .gs-actions{display:flex; gap:8px; flex-wrap:wrap;}
+  .get-started .gs-hint{font-size:12px; color:var(--ink-soft); margin:14px 0 0;}
+  .pastebox{margin:8px 0 4px;}
+  .pastebox textarea{width:100%; box-sizing:border-box; border:1px solid var(--line); border-radius:8px; padding:8px 9px; font-size:13px; font-family:inherit; line-height:1.45; resize:vertical; background:#fff; color:var(--ink);}
+  /* drag-to-reorder grips on the board */
+  .bedcol .rowgrip{cursor:grab; color:var(--ink-soft); opacity:.30; font-size:13px; line-height:1; -webkit-user-select:none; user-select:none;}
+  .bedcol:hover .rowgrip{opacity:.8;}
+  .bedcol .rowgrip:hover{opacity:1; color:var(--ink);}
+  .bedcol .rowgrip:active{cursor:grabbing;}
+  .bedcol .bedgrip{position:absolute; top:6px; right:7px;}
+  .bedcol .roomgrip{margin-right:4px; vertical-align:baseline;}
+  .bedcol.reorder-before{box-shadow:inset 0 3px 0 0 var(--coral);}
+  .bedcol.reorder-after{box-shadow:inset 0 -3px 0 0 var(--coral);}
+  @media (pointer:coarse){ .bedcol .rowgrip{display:none;} }
+  @media print{ .bedcol .rowgrip{display:none;} }
+  /* whole-house holds */
+  tr.blockrow td.blocklane{height:30px; padding:0;}
+  .blockhead{font-size:10.5px; font-weight:800; letter-spacing:.04em; color:#5a3b6e; background:var(--paper); vertical-align:middle;}
+  .blockbar{height:24px; margin:3px 0; display:flex; align-items:center; gap:6px; padding:0 9px; font-size:12px; font-weight:700; color:#4a2f5a; white-space:nowrap; overflow:hidden; cursor:pointer;}
+  th.date.blocked{box-shadow:inset 0 -3px 0 #7A4E8C;}
+  .date .blockflag{display:inline-block; font-size:9px; font-weight:800; letter-spacing:.04em; color:#EBDDF3; background:rgba(122,78,140,.55); border-radius:4px; padding:1px 5px; margin-top:3px;}
+  .issuesbar .fixbtn{margin-left:8px; padding:3px 9px;}
+  table.grid{border-collapse:separate; border-spacing:0; min-width:100%;}
+  table.grid th,table.grid td{border-bottom:1px solid var(--line); border-right:1px solid var(--line); vertical-align:top;}
+
+  /* issues bar */
+  .issuesbar{padding:0 16px;}
+  .issuesbar .box{margin:8px 0 0; border-radius:8px; padding:8px 12px; font-size:12.5px;}
+  .issuesbar .box.ok{background:#eef5f1; border:1px solid #cfe3d6; color:var(--good);}
+  .issuesbar .box.bad{background:var(--warnbg); border:1px solid #e4b9a8; color:#8a3b27;}
+  .issuesbar .box .hd{font-weight:700; cursor:pointer; display:flex; align-items:center; gap:8px;}
+  .issuesbar .box ul{margin:6px 0 0; padding-left:18px;}
+  .issuesbar .box li{margin:2px 0;}
+  .issuesbar .box .toggle{font-size:11px; color:var(--ink-soft); margin-left:auto;}
+
+  /* per-person view */
+  .people-view{padding:14px 16px;}
+  .people-view table{border-collapse:collapse; width:100%; max-width:900px; background:#fff; border:1px solid var(--line); border-radius:8px; overflow:hidden;}
+  .people-view th,.people-view td{text-align:left; padding:8px 11px; border-bottom:1px solid var(--line); font-size:13.5px;}
+  .people-view th{background:var(--ink); color:var(--paper); font-size:11px; letter-spacing:.06em; text-transform:uppercase;}
+  .people-view tr.party-head td{background:var(--sand-deep); font-weight:700;}
+  .people-view td.dot{width:8px;} .people-view .cdot{display:inline-block; width:10px; height:10px; border-radius:50%;}
+  .people-view td.unseated{color:var(--coral); font-weight:700;}
+  .people-view .seated{color:var(--good); font-weight:600;}
+
+  .corner,.bedcol{position:sticky; left:0; z-index:5; background:var(--paper); min-width:204px; max-width:204px; text-align:left;}
+  .corner{z-index:7; top:0; padding:10px 14px; font-size:11px; letter-spacing:.10em; text-transform:uppercase; color:var(--ink-soft); font-weight:700; border-bottom:2px solid var(--ink);}
+  thead th.date{position:sticky; top:0; z-index:4; background:var(--ink); color:var(--paper); padding:8px 12px; min-width:124px; text-align:left; border-right:1px solid #2A4E6B; border-bottom:2px solid var(--ink);}
+  thead th.date .wd{font-size:11px; letter-spacing:.10em; text-transform:uppercase; color:#8FA9C0;}
+  thead th.date .dt{font-size:15px; font-weight:700;}
+  thead th.date .occ{margin-top:4px; font-size:11px; font-weight:600; color:#C7D6E2;}
+  thead th.date .meter{height:4px; border-radius:2px; background:#274764; margin:3px 0 5px; overflow:hidden;}
+  thead th.date .meter>span{display:block; height:100%; background:var(--seafoam);}
+  thead th.date .meter.full>span{background:var(--coral);}
+  thead th.date .io{font-size:10.5px; color:#8FA9C0;}
+
+  .bedcol{padding:8px 12px 9px; cursor:pointer;}
+  .bedcol .room{font-size:10.5px; letter-spacing:.10em; text-transform:uppercase; font-weight:700;}
+  .bedcol .bed{font-size:14.5px; font-weight:700; margin-top:1px; display:flex; align-items:center; gap:6px;}
+  .bedicon{width:24px; height:16px; flex:0 0 auto;}
+  .bedcol .cap{font-size:11px; color:var(--ink-soft); margin-top:1px;}
+  .bedcol .noteflag{font-size:10px; font-weight:700; color:var(--coral); border:1px solid var(--coral); border-radius:4px; padding:0 4px; cursor:help; letter-spacing:.04em;}
+  .bedcol.drop-over{background:#eef5f3;}
+
+  td.lane{padding:0; height:40px; position:relative;}
+  td.lane.empty{background:var(--paper);}
+  td.lane.empty:hover{background:#f0f6f4;}
+  td.lane.occ .bar{height:30px; margin:5px 0; display:flex; align-items:center; gap:6px; padding:0 8px;
+    font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; cursor:grab; position:relative;}
+  td.lane .bar .bdate{font-family:'IBM Plex Mono',ui-monospace,monospace; font-size:10px; font-weight:600; opacity:.7;}
+  td.lane .bar .bdate.out{margin-left:auto;}
+  td.lane .bar .grip{position:absolute; top:0; bottom:0; width:10px; cursor:ew-resize; z-index:3; touch-action:none;}
+  td.lane .bar .grip-l{left:0;} td.lane .bar .grip-r{right:0;}
+  td.lane .bar .grip::after{content:""; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:2px; height:13px; border-radius:1px; background:rgba(28,61,90,.35);}
+  body.resizing, body.resizing *{cursor:ew-resize !important; user-select:none;}
+  td.lane .bar.selected{box-shadow:inset 0 0 0 2px var(--ink), 0 0 0 2px var(--ink); z-index:2;}
+  td.lane .bar .splittick{position:absolute; left:-1px; top:0; bottom:0; width:12px; cursor:col-resize; z-index:4; touch-action:none;}
+  td.lane .bar .splittick::before{content:""; position:absolute; left:4px; top:3px; bottom:3px; width:0; border-left:2px dashed var(--ink);}
+  td.lane .bar .splittick:hover::before{border-left-color:var(--coral); border-left-style:solid;}
+  td.lane.occ .bar:active{cursor:grabbing;}
+  td.lane .bar .who{overflow:hidden; text-overflow:ellipsis;}
+  td.lane .bar .x{border:none; background:transparent; color:inherit; opacity:.55; cursor:pointer; font-size:14px; line-height:1; font-weight:700; padding:0 1px; margin-left:auto;}
+  td.lane .bar .x:hover{opacity:1;}
+  td.lane .bar .strip{font-size:9.5px; font-weight:800; letter-spacing:.04em; color:#fff; background:var(--coral); border-radius:3px; padding:1px 4px; text-transform:uppercase;}
+  td.lane.drop-over{background:#eef5f3;}
+
+  tfoot td,tfoot th{position:sticky; bottom:0; background:var(--sand-deep); z-index:3; border-top:2px solid var(--ink); font-size:11.5px; padding:7px 12px; font-weight:600; color:var(--ink-soft);}
+  tfoot th.bedcol{z-index:6; background:var(--sand-deep);}
+  tfoot td.hk .n{color:var(--coral); font-weight:800; font-size:13px;}
+  tfoot td.hk.zero .n{color:var(--ink-soft);}
+
+  /* ===== touch / iOS niceties (all screens) ===== */
+  .bar,.pill-btn,.grip,.iconbtn,.turnchip,.movechip,.caret,.rail-tab,.qmark{
+    -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;}
+  /* drawer affordances are off by default; the phone query (later) turns them on */
+  .rail-backdrop{display:none;} .rail-close{display:none;}
+  @media (pointer:coarse){
+    button,.mini{min-height:38px;}
+    .iconbtn{min-width:34px; min-height:34px;}
+    .pill-btn{padding:8px 13px; font-size:12.5px;}
+    .qmark{width:22px; height:22px; font-size:13px;}
+    td.lane.occ .bar{height:34px;}
+    .grip{width:14px;}
+    .phead{padding:6px 0;}
+  }
+
+  /* ===== tablet (iPad) ===== */
+  @media (max-width:1024px){
+    header.app{padding:13px 18px 11px;}
+    .controls{padding:10px 18px;}
+    aside.rail{width:clamp(232px, 30vw, 300px);}
+  }
+
+  /* ===== phone (iPhone) ===== */
+  @media (max-width:640px){
+    header.app{padding:12px 16px 10px; padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right));}
+    header.app h1{font-size:20px;}
+    header.app .sub{display:none;}
+    .iwant,.helpbtn{font-size:13px; padding:9px 13px;}
+    .controls{gap:9px 12px; padding:10px 14px;}
+    .field select{min-width:130px;}
+    .controls .btn-row{flex-wrap:wrap;}
+    input,select,textarea{font-size:16px;}            /* stop iOS zoom-on-focus */
+    .field input,.field select{font-size:16px;}
+    .legend{display:none;}                              /* free up vertical space; cues are on the board */
+    .statusbar{padding:8px 12px; gap:8px;}
+
+    /* rail becomes a slide-in drawer */
+    .body{flex-direction:column;}
+    aside.rail{position:fixed; top:0; bottom:0; left:0; width:88vw; max-width:360px; max-height:none;
+      z-index:1200; border-right:1px solid var(--line); border-bottom:none;
+      transform:translateX(0); transition:transform .22s ease; box-shadow:0 0 40px rgba(20,30,40,.28);
+      padding-top:max(15px,env(safe-area-inset-top)); padding-left:max(15px,env(safe-area-inset-left));}
+    body.rail-collapsed aside.rail{display:block; transform:translateX(-102%);}   /* override desktop display:none */
+    .rail-backdrop{display:block; position:fixed; inset:0; background:rgba(20,30,40,.40); z-index:1100;}
+    body.rail-collapsed .rail-backdrop{display:none;}
+    .rail-close{display:block; position:absolute; top:8px; right:8px; z-index:2;}
+
+    /* modals + editor fields stack */
+    .ge-two,.pcontact,.pdates,.ptimes{flex-direction:column; gap:8px;}
+    .ov-pad{padding:18px 16px;}
+  }
+
+  @media print{
+    header.app,.controls,aside.rail,.statusbar,.legend,.help-section,.overlay,.app-actions,.rail-backdrop{display:none;}
+    body{background:#fff;}
+    .grid-wrap{overflow:visible;}
+  }
+
+  /* ---- header actions ---- */
+  header.app{display:flex; align-items:center; justify-content:space-between; gap:12px;}
+  header.app .app-actions{display:flex; gap:8px; align-items:center;}
+  .iwant{background:var(--paper); color:var(--ink); border:1px solid var(--seafoam); font-weight:800; font-size:13px; padding:8px 14px; border-radius:999px; cursor:pointer; letter-spacing:.01em;}
+  .iwant:hover{background:#fff;}
+  .helpbtn{background:transparent; color:var(--paper); border:1px solid rgba(252,248,239,.5); font-weight:700; font-size:13px; padding:8px 12px; border-radius:999px; cursor:pointer;}
+  .helpbtn:hover{background:rgba(252,248,239,.12);}
+  .modebtn{background:transparent; color:var(--paper); border:1px solid rgba(252,248,239,.5); font-weight:700; font-size:13px; padding:8px 13px; border-radius:999px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;}
+  .modebtn::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--seafoam);}
+  .modebtn:hover{background:rgba(252,248,239,.12);}
+  body.mode-simple .modebtn::before{background:#9DBE8E;}
+  /* what "Simple view" hides — power-user customization only */
+  body.mode-simple #btnMealsView,
+  body.mode-simple #btnShareView,
+  body.mode-simple #btnExportCsv,
+  body.mode-simple .p2-lab,
+  body.mode-simple .p2tag,
+  body.mode-simple .ppref.adv,
+  body.mode-simple #btnAddCommon,
+  body.mode-simple .bed-edit select.btype,
+  body.mode-simple .rfloor,
+  body.mode-simple .dietflag{ display:none !important; }
+  .qmark{display:inline-grid; place-items:center; width:17px; height:17px; border-radius:50%; border:1px solid var(--seafoam); background:var(--paper); color:var(--ink); font-size:11px; font-weight:800; line-height:1; cursor:pointer; padding:0; vertical-align:middle; margin-left:4px;}
+  .qmark:hover{background:var(--seafoam); color:#fff;}
+  .legend .qmark{margin-left:auto;}
+
+  /* ---- overlay (confirm / prompt / menu) ---- */
+  .overlay{position:fixed; inset:0; background:rgba(28,61,90,.40); display:grid; place-items:center; z-index:2000; padding:16px;}
+  .overlay-card{background:var(--paper); border:1px solid var(--line); border-radius:14px; box-shadow:0 18px 50px rgba(28,61,90,.30); width:min(460px,94vw); max-height:88vh; overflow:auto;}
+  .ov-pad{padding:20px 22px;}
+  .ov-title{font-family:"Fraunces",Georgia,serif; font-size:20px; color:var(--ink); margin:0 0 6px;}
+  .ov-msg{font-size:14px; color:var(--ink-soft); line-height:1.5; margin:0 0 16px;}
+  .ov-input{width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font-size:15px; margin-bottom:16px; background:#fff;}
+  .ov-actions{display:flex; gap:8px; justify-content:flex-end;}
+  .ov-btn{padding:9px 16px; border-radius:8px; border:1px solid var(--line); background:#fff; font-weight:700; font-size:13px; cursor:pointer; color:var(--ink);}
+  .ov-btn.primary{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+  .ov-btn.danger{background:var(--coral); color:#fff; border-color:var(--coral);}
+  .ov-btn:hover{filter:brightness(1.05);}
+  .ov-menu{display:flex; flex-direction:column;}
+  .ov-menu .mi{display:block; width:100%; text-align:left; background:#fff; border:none; border-bottom:1px solid var(--line); padding:13px 18px; cursor:pointer;}
+  .ov-menu .mi:hover{background:var(--sand);}
+  .ov-menu .mi .t{font-weight:800; font-size:14px; color:var(--ink);}
+  .ov-menu .mi .d{font-size:12px; color:var(--ink-soft); margin-top:2px;}
+  .ov-menu .mi:last-child{border-bottom:none;}
+  .ge-grid{display:flex; flex-direction:column; gap:10px; margin-bottom:14px;}
+  .ge-grid label{display:block; font-size:10.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:3px; font-weight:700;}
+  .ge-grid .ov-input{margin-bottom:0;}
+  .ge-two{display:flex; gap:10px;} .ge-two>div{flex:1;}
+  .ge-hint{font-size:11px; color:var(--ink-soft); line-height:1.4;}
+  .ov-pad .qa-dates{display:flex; gap:10px;} .ov-pad .qa-dates>div{flex:1;}
+  .ov-pad .qa-lab{display:block; font-size:11px; color:var(--ink-soft); margin-bottom:3px; font-weight:700;}
+  td.lane.empty{cursor:cell;}
+
+  /* ---- party arrive/leave selects ---- */
+  .party .ptimes{display:flex; gap:8px; margin-top:6px;}
+  .party .ptimes .f{flex:1;}
+  .party .ptimes label{display:block; font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:2px;}
+  .party .ptimes select{width:100%; padding:5px 6px; border:1px solid var(--line); border-radius:6px; background:#fff; font-size:12px; color:var(--ink);}
+
+  /* ---- meals view ---- */
+  .meals-view{padding:4px 2px 12px;}
+  table.meals{border-collapse:separate; border-spacing:0; width:100%; background:var(--paper);}
+  table.meals th, table.meals td{border-bottom:1px solid var(--line); border-right:1px solid var(--line); vertical-align:top; text-align:left;}
+  table.meals thead th{position:sticky; top:0; z-index:2; background:var(--ink); color:var(--paper); padding:8px 12px; font-size:12px; letter-spacing:.05em; text-transform:uppercase;}
+  table.meals thead th.mtot{text-align:center;}
+  table.meals th.mday{min-width:96px; background:var(--sand); color:var(--ink); padding:8px 10px; position:sticky; left:0; z-index:1;}
+  table.meals th.mday .wd{font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft);}
+  table.meals th.mday .dt{font-family:"Fraunces",Georgia,serif; font-size:16px;}
+  table.meals th.mday .mnote{margin-top:4px; font-size:10px; line-height:1.25; color:var(--ink); background:#FBEFD0; border:1px solid #E8D8A8; border-radius:4px; padding:2px 4px;}
+  td.mcell{padding:6px 8px; min-width:150px;}
+  td.mcell .mcount{font-size:17px; font-weight:800; letter-spacing:0; color:var(--good); margin-bottom:5px; line-height:1.1;}
+  td.mcell .mcount.zero{color:var(--ink-soft); font-weight:700;}
+  td.mcell .mealnote{display:block; width:100%; text-align:left; font-size:11.5px; line-height:1.3; color:var(--ink); background:#FBEFD0; border:1px solid #E8D8A8; border-radius:5px; padding:3px 6px; margin-bottom:5px; cursor:pointer;}
+
+  /* ---- rail tabs ---- */
+  .rail-tabs{display:flex; gap:4px; padding:8px 10px 0;}
+  .rail-tab{flex:1; padding:9px 10px; border:1px solid var(--line); border-bottom:none; background:var(--sand); color:var(--ink-soft); font-weight:800; font-size:13px; border-radius:8px 8px 0 0; cursor:pointer;}
+  .rail-tab.active{background:var(--paper); color:var(--ink); box-shadow:inset 0 -3px 0 var(--coral);}
+
+  /* ---- guest list controls + collapsible cards ---- */
+  .plist-controls{display:flex; gap:6px; padding:2px 0 0;}
+  .party.collapsed{padding-bottom:0;}
+  .phead{display:flex; align-items:center; gap:6px; cursor:pointer; padding:2px 0;}
+  .phead .caret{font-size:11px; color:var(--ink-soft); width:12px; flex:none;}
+  .phead .pname-disp{font-weight:800; font-size:13.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .phead .psum{margin-left:auto; font-size:10.5px; color:var(--ink-soft); font-family:"IBM Plex Mono",monospace; white-space:nowrap;}
+  .phead .dietflag{font-size:8.5px; font-weight:800; text-transform:uppercase; letter-spacing:.03em; color:#fff; background:var(--coral); border-radius:3px; padding:1px 4px;}
+  .pbody{padding-top:4px;}
+  .pbody .prow{margin-bottom:6px;}
+  .pcontact{display:flex; gap:8px; margin-top:6px;}
+  .pcontact .f{flex:1;}
+  .pcontact label{display:block; font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:2px;}
+  .pcontact input{width:100%; padding:5px 6px; border:1px solid var(--line); border-radius:6px; font-size:12px; background:#fff; color:var(--ink);}
+  .member .mdiet{width:100%; margin-top:3px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; font-size:11.5px; background:#FCFBF7; color:var(--ink);}
+
+  /* ---- meals: dietary alert ---- */
+  td.mcell .mdiet-note{font-size:10px; line-height:1.3; color:var(--coral); font-weight:700; background:var(--warnbg); border-radius:4px; padding:2px 5px; margin-bottom:5px;}
+
+  /* ---- board: floor header ---- */
+  tr.floorhead td{position:sticky; left:0; background:var(--ink); color:var(--paper); font-size:11px; font-weight:800; letter-spacing:.10em; text-transform:uppercase; padding:5px 12px; border-bottom:1px solid var(--ink);}
+  td.mcell .addmealnote{display:block; width:100%; text-align:left; font-size:10.5px; color:var(--ink-soft); background:none; border:1px dashed var(--line); border-radius:5px; padding:3px 6px; margin-bottom:5px; cursor:pointer; opacity:.7;}
+  td.mcell:hover .addmealnote{opacity:1;}
+  td.mcell .mchips{display:flex; flex-wrap:wrap; gap:4px;}
+  .mchip{font-size:11.5px; font-weight:700; border:1px solid var(--line); background:#fff; border-radius:999px; padding:3px 9px; cursor:pointer; color:var(--ink);}
+  .mchip.off{opacity:.42; text-decoration:line-through; background:var(--sand);}
+  .mchip:hover{filter:brightness(1.04);}
+  td.mcell .mnone{font-size:11px; color:var(--ink-soft); font-style:italic;}
+  td.mtot{text-align:center; font-family:"Fraunces",Georgia,serif; font-size:18px; color:var(--ink); padding:8px; background:var(--sand);}
+  .meals-key{font-size:12px; color:var(--ink-soft); padding:10px 4px;}
+  .empty-note{padding:24px; color:var(--ink-soft); font-size:14px;}
+
+  /* ---- help section ---- */
+  .help-section{position:fixed; inset:0; z-index:1500; overflow:auto; -webkit-overflow-scrolling:touch; background:var(--paper); border-top:3px solid var(--ink); padding:0 20px 48px;}
+  .help-inner{max-width:1100px; margin:0 auto;}
+  .help-head{position:sticky; top:0; background:var(--paper); display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0 12px; margin-bottom:8px; border-bottom:1px solid var(--line); z-index:2;}
+  .help-head h2{font-family:"Fraunces",Georgia,serif; font-size:24px; color:var(--ink); margin:0;}
+  .help-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:18px 26px;}
+  .help-grid h3{font-size:14px; letter-spacing:.04em; text-transform:uppercase; color:var(--coral); margin:0 0 6px;}
+  .help-grid p, .help-grid li{font-size:13.5px; line-height:1.55; color:var(--ink); margin:0 0 8px;}
+  .help-grid ul, .help-grid ol{margin:0 0 8px; padding-left:20px;}
+  .help-grid article{border-left:2px solid var(--line); padding-left:14px;}
+  article.help-flash{outline:3px solid var(--seafoam); outline-offset:4px; border-radius:6px;}
+
+  /* ---- date header: house open/close + day note ---- */
+  th.date .hopen, th.date .hclose{display:block; font-size:9px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; border-radius:4px; padding:1px 3px; margin:3px 2px 0;}
+  th.date .hopen{background:var(--good); color:#fff;}
+  th.date .hclose{background:var(--coral); color:#fff;}
+  th.date .daynote{display:block; font-size:9.5px; line-height:1.2; color:var(--ink); background:#FBEFD0; border:1px solid #E8D8A8; border-radius:4px; padding:2px 4px; margin:3px 2px 0; cursor:pointer; white-space:normal; text-align:left;}
+  th.date .addnote{display:block; font-size:9px; color:var(--ink-soft); background:none; border:1px dashed var(--line); border-radius:4px; padding:1px 4px; margin:3px auto 0; cursor:pointer; opacity:.55;}
+  th.date:hover .addnote{opacity:1;}
+
+  /* ---- turnover "change sheets" chip ---- */
+  td.lane{position:relative;}
+  td.lane .turnchip{position:absolute; left:0; top:0; z-index:6; display:inline-flex; align-items:center; gap:2px;
+    font-size:8px; font-weight:800; letter-spacing:.01em; color:#fff; background:var(--coral); border-bottom-right-radius:5px; padding:1px 4px 2px; line-height:1; white-space:nowrap; box-shadow:0 1px 2px rgba(0,0,0,.18); pointer-events:none;}
+
+  /* ---- compact in-block date + split tag ---- */
+  td.lane .bar .stayinfo{font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:9.5px; font-weight:600; opacity:.78; white-space:nowrap;}
+  td.lane .bar .splittag{font-size:8px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; color:#fff; background:var(--seafoam); border-radius:3px; padding:1px 3px; line-height:1;}
+  td.lane .bar .movechip{font-size:8.5px; font-weight:800; letter-spacing:.01em; color:#fff; background:var(--ink); border-radius:3px; padding:1px 4px; line-height:1.1; white-space:nowrap; max-width:78px; overflow:hidden; text-overflow:ellipsis;}
+  td.lane .bar.issplit{border-style:dashed !important;}
+  td.lane .bar.trace{outline:2px solid var(--ink); outline-offset:-2px; z-index:3;}
+</style>
+</head>
+<body>
+
+<header class="app">
+  <div class="app-titles">
+    <h1>BED PLANNER</h1>
+    <div class="sub">Hotel-style stays &middot; check-in / check-out &middot; housekeeping</div>
+  </div>
+  <div class="app-actions">
+    <button id="btnModeSimple" class="modebtn" aria-pressed="false">Full view</button>
+    <button id="btnIWant" class="iwant">I want to&hellip;</button>
+    <button id="btnHelp" class="helpbtn" title="Show the help guide">? &nbsp;Help</button>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="field">
+    <label for="houseSelect">House</label>
+    <select id="houseSelect"></select>
+  </div>
+  <div class="btn-row">
+    <button id="btnNewHouse" class="mini">New</button>
+    <button id="btnRenameHouse" class="mini">Rename</button>
+    <button id="btnDupHouse" class="mini">Duplicate</button>
+    <button id="btnDelHouse" class="mini danger">Delete</button>
+  </div>
+
+  <div class="field">
+    <label for="startDate">View from</label>
+    <input type="date" id="startDate" />
+  </div>
+  <div class="field">
+    <label for="nights">Nights shown</label>
+    <input type="number" id="nights" min="1" max="120" value="7" />
+  </div>
+  <div class="btn-row"><button id="btnFit" class="mini">Fit to stays</button></div>
+
+  <div class="spacer"></div>
+
+  <span id="savedPill" class="saved-pill"><span class="dot"></span><span id="savedText">Saved</span></span>
+  <div class="btn-row">
+    <button id="btnExportAll" class="primary">Export all (.json)</button>
+    <button id="btnImportAll">Import (.json)</button>
+    <button id="btnExportCsv">Plan (.csv)</button>
+    <button id="btnPrint">Print</button>
+    <button id="btnResetAll" class="danger">Reset all</button>
+  </div>
+  <input type="file" id="fileAll" accept="application/json,.json" style="display:none" />
+  <input type="file" id="fileLayout" accept="application/json,.json" style="display:none" />
+</div>
+
+<div class="body">
+  <div class="rail-backdrop" id="railBackdrop"></div>
+  <aside class="rail">
+    <button class="rail-close iconbtn" id="railClose" title="Close panel" aria-label="Close panel">&times;</button>
+    <div class="rail-tabs">
+      <button id="tabGuests" class="rail-tab active">Guests</button>
+      <button id="tabLayout" class="rail-tab">Rooms &amp; Beds</button>
+    </div>
+    <section id="secGuests">
+      <h2><span>Guests <button class="qmark" data-help="help-guests" title="How guests work">?</button></span>
+        <button id="btnResetGuests" class="mini danger" title="Remove all guests for this house">Reset guests</button>
+      </h2>
+      <div class="addform" id="addForm">
+        <div class="row">
+          <select id="addType">
+            <option value="individual">Individual</option>
+            <option value="couple">Couple</option>
+            <option value="family">Family</option>
+          </select>
+        </div>
+        <div class="row" id="addNameRow"><input id="addName" type="text" placeholder="Name" /></div>
+        <div class="memberfields" id="addMembers"></div>
+        <div class="row dates">
+          <div class="field2"><label>Check-in</label><input id="addIn" type="date" /></div>
+          <div class="field2"><label>Check-out</label><input id="addOut" type="date" /></div>
+        </div>
+        <div class="row"><button id="btnAddGuest" class="primary" style="width:100%;">Add guest</button></div>
+      </div>
+      <div class="row" style="margin:6px 0 0;"><button id="btnPasteToggle" class="mini ghost" style="width:100%;">Paste a list of guests</button></div>
+      <div id="pasteBox" class="pastebox" style="display:none;">
+        <textarea id="pasteArea" rows="6" placeholder="One guest per line, e.g.&#10;Jane Doe&#10;John Smith, 7/3, 7/7&#10;Aunt Mary&#9;2026-07-04&#9;2026-07-06"></textarea>
+        <div class="hint" style="margin:6px 0 8px;">One name per line. You can add a check-in and check-out after the name (separated by a comma, a tab, or two spaces). No dates? They get a short default stay you can drag to the right days.</div>
+        <button id="btnPasteAdd" class="primary" style="width:100%;">Add these guests</button>
+      </div>
+      <div class="hint" id="guestHint">Add guests with their dates first, then place them in beds.</div>
+      <div class="plist-controls" id="plistControls" style="display:none;">
+        <button class="mini ghost" id="btnExpandAll">Expand all</button>
+        <button class="mini ghost" id="btnCollapseAll">Collapse all</button>
+      </div>
+      <div id="partyList" style="margin-top:8px;"></div>
+      <div class="drop-remove" id="dropRemove">Drag a guest here to take them out of a bed</div>
+    </section>
+
+    <section id="secLayout" style="display:none;">
+      <h2><span>Rooms &amp; Beds &mdash; <span id="layoutHouseName"></span> <button class="qmark" data-help="help-basics" title="How rooms &amp; beds work">?</button></span>
+        <button id="btnToggleEditor" class="mini ghost">Edit</button>
+      </h2>
+      <div id="editorBody" class="collapsed">
+        <div id="roomsEditor"></div>
+        <div class="editor-actions">
+          <button id="btnAddRoom" class="mini">+ Room</button>
+          <button id="btnAddCommon" class="mini" title="Add a room for couches, air mattresses, tents, etc.">+ Common area</button>
+          <button id="btnExportLayout" class="mini">Export layout</button>
+          <button id="btnImportLayout" class="mini">Import layout</button>
+        </div>
+      </div>
+      <div id="layoutSummary" class="hint"></div>
+    </section>
+  </aside>
+
+  <main class="work">
+    <div class="statusbar">
+      <button id="btnTogglePanel" class="mini ghost" title="Hide or show the left panel">Hide panel</button>
+      <span id="statusText">Add guests on the left, then tap a guest's "place" button and tap a bed.</span>
+      <span class="counts" id="counts"></span>
+      <span class="right">
+        <button id="btnCancelArm" class="mini ghost" style="display:none;">Stop placing</button>
+        <button id="btnAutoSuggest" class="mini primary">Auto-suggest</button>
+        <button id="btnBoardView" class="mini">Board</button>
+        <button id="btnPeopleView" class="mini">By person</button>
+        <button id="btnMealsView" class="mini">Meals</button>
+        <button id="btnShareView" class="mini">Share read-only</button>
+        <button id="btnClearSeating" class="mini danger">Clear beds</button>
+      </span>
+    </div>
+    <div class="issuesbar" id="issuesBar"></div>
+    <div class="legend">
+      <span class="k"><span class="sw checkin"></span> check-in (left cap)</span>
+      <span class="k"><span class="sw checkout"></span> check-out (right cap)</span>
+      <span class="k"><span class="sw strip"></span> change sheets</span>
+      <span class="k"><span class="sw conflict"></span> over capacity</span>
+      <button class="qmark" data-help="help-place" title="How the board works">?</button>
+    </div>
+    <div class="grid-wrap">
+      <div id="getStarted" class="get-started" style="display:none;">
+        <div class="gs-card">
+          <h3>Let&rsquo;s fill the house</h3>
+          <ol>
+            <li><b>Add a guest</b> in the panel on the left &mdash; just a name and the nights they&rsquo;re staying.</li>
+            <li>Hit <b>place</b> on that guest, then <b>tap a bed</b> on the board to seat them.</li>
+            <li>Repeat &mdash; or let <b>Auto-suggest</b> seat everyone for you.</li>
+          </ol>
+          <div class="gs-actions">
+            <button id="gsAdd" class="primary" data-tip="Jump to the add-guest form">Add a guest</button>
+            <button id="gsAuto" data-tip="Place everyone automatically">Auto-suggest seats</button>
+          </div>
+          <p class="gs-hint">Tip: tap any empty cell on the board to add a guest right into that bed.</p>
+        </div>
+      </div>
+      <table class="grid" id="grid"></table>
+      <div id="peopleView" class="people-view" style="display:none;"></div>
+      <div id="mealsView" class="meals-view" style="display:none;"></div>
+    </div>
+  </main>
+</div>
+
+<section id="helpSection" class="help-section" style="display:none;">
+  <div class="help-inner">
+    <div class="help-head">
+      <h2>How to use the Bed Planner</h2>
+      <button id="btnCloseHelp" class="mini ghost">Close help</button>
+    </div>
+
+    <div class="help-grid">
+      <article id="help-basics">
+        <h3>The big picture</h3>
+        <p>Think of this like a hotel front desk. Down the left are your <b>beds</b>, grouped by room. Across the top are <b>dates</b>. A guest's stay shows as a colored bar that runs from their check-in to their check-out. Your job is to give every guest a bed for every night.</p>
+        <p>Everything saves automatically in this browser. Use <b>Export all (.json)</b> to make a backup or move it to another computer.</p>
+      </article>
+
+      <article id="help-guests">
+        <h3>Adding guests</h3>
+        <p>In the left panel under <b>Guests</b>, pick a type, type a name, set the check-in and check-out dates, and click <b>Add guest</b>.</p>
+        <ul>
+          <li><b>Individual</b> &mdash; one person.</li>
+          <li><b>Couple</b> &mdash; two people who can share one bed.</li>
+          <li><b>Family</b> &mdash; a group that should land in the same room.</li>
+        </ul>
+        <p>Set the dates <i>before</i> placing them so the bar is the right length.</p>
+      </article>
+
+      <article id="help-place">
+        <h3>Putting a guest in a bed</h3>
+        <p>Three ways, whichever you like:</p>
+        <ul>
+          <li><b>Click an empty slot:</b> click any open spot on the board to add a brand-new guest right there &mdash; just type a name.</li>
+          <li><b>Tap to place:</b> click a guest's <b>place</b> button, then click a bed on the board.</li>
+          <li><b>Drag:</b> drag the <b>place</b> pill straight onto a bed.</li>
+          <li><b>Auto-suggest:</b> click <b>Auto-suggest</b> and the planner fills empty guests into beds, keeping couples together and families in one room.</li>
+        </ul>
+        <p><b>Click any stay</b> to edit that guest — name, dates, arrive/leave times, email, phone, and dietary notes — or to change their bed. To take someone out, click the <b>&times;</b> on their bar, or drag the bar to the &ldquo;take them out&rdquo; box.</p>
+      </article>
+
+      <article id="help-dates">
+        <h3>Changing the length of a stay</h3>
+        <p>Grab the left or right edge of a stay bar (the handle) and drag. The left edge moves check-in; the right edge moves check-out. The dates inside the bar update as you drag.</p>
+      </article>
+
+      <article id="help-split">
+        <h3>Splitting a stay across beds</h3>
+        <p>When someone needs to move beds partway through:</p>
+        <ol>
+          <li><b>Click the stay</b> on the board to open its editor, then hit <b>Change beds / move&hellip;</b></li>
+          <li>Pick <b>&ldquo;Change beds starting &hellip;&rdquo;</b> for the night they move &mdash; or <b>&ldquo;Move this whole stretch&rdquo;</b> to relocate it.</li>
+          <li>After a split, click the new piece and choose <b>&ldquo;Move to another bed&rdquo;</b> (or drag it).</li>
+        </ol>
+        <p>Each piece shows its own dates, a <b>leg number</b> (1/2, 2/2&hellip;), and dashed edges. A piece you move <i>into</i> a bed shows where it came from (&#8617; old bed) and the piece it leaves shows where it's headed (new bed &#8618;). Hover any piece to outline all of that guest's pieces so you can follow the switch. If a piece is removed and leaves nights with no bed, the Issues bar flags the gap.</p>
+      </article>
+
+      <article id="help-house">
+        <h3>Housekeeping, House Open &amp; House Close</h3>
+        <p><b>Change sheets:</b> whenever one guest leaves a bed and it's reused, a small <b>change sheets</b> marker appears at the handover so housekeeping knows to strip and remake it. The bottom row totals turnovers per day.</p>
+        <p><b>House Open / House Close:</b> the first day anyone arrives is flagged <b>House Open</b> and the day the last guest leaves is flagged <b>House Close</b> in the date header &mdash; those days have their own opening and closing procedures.</p>
+      </article>
+
+      <article id="help-notes">
+        <h3>Notes on a day</h3>
+        <p>Click the small <b>+ note</b> under any date to add a reminder like &ldquo;July 4 &ndash; Independence Day&rdquo; or &ldquo;cleaners 10am.&rdquo; Click an existing note to edit or clear it.</p>
+      </article>
+
+      <article id="help-meals">
+        <h3>Meal planning</h3>
+        <p>Each guest has rough <b>Arrives</b> and <b>Leaves</b> times on their card (morning, afternoon, evening&hellip;). Click <b>Meals</b> in the toolbar to see, day by day, who is eating <b>breakfast, lunch, and dinner</b> at the house.</p>
+        <p>The planner guesses attendance from those times &mdash; someone arriving in the evening is counted for dinner, not breakfast. On a couple or family, each person can have their <b>own</b> arrive/leave time. Click any name to flip whether they're eating in (faded = out), and use <b>+ what's cooking?</b> to note the menu. The bold count at the top of each meal tells you how many to cook for.</p>
+      </article>
+
+      <article id="help-share">
+        <h3>Sharing &amp; printing</h3>
+        <p><b>Share read-only</b> makes a single file you can text or email the family &mdash; it shows who sleeps where with no risk of them changing anything. <b>By person</b> flips to a simple list. <b>Plan (.csv)</b> opens in Excel. <b>Print</b> prints the current board.</p>
+      </article>
+
+      <article id="help-issues">
+        <h3>The Issues bar</h3>
+        <p>The strip under the toolbar watches for problems: guests with no bed, missing or backwards dates, beds over capacity, and split stays with an unassigned night. Green means you're all set.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<div id="overlay" class="overlay" style="display:none;"><div class="overlay-card" id="overlayCard"></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =================================================================
+ * Bed Planner v3 — hotel-style reservation board
+ *  - Houses with editable rooms/beds (name, capacity, notes)
+ *  - Guests as parties (individual / couple / family) with members
+ *    and a check-in / check-out date applied before seating
+ *  - Seat a person into a bed; their stay draws as a continuous bar
+ *    spanning their nights, with check-in/out caps
+ *  - Housekeeping: turnovers flagged ("strip & remake") + per-day count
+ *  - Capacity-aware seating; over-capacity flagged
+ *  - Auto-save (localStorage w/ in-memory fallback); JSON import/export
+ * ================================================================= */
+
+const STORAGE_KEY = "bedPlanner.v3";
+const ROOM_COLORS  = ["#1C3D5A","#6E97C0","#5E8E80","#B07A3E","#9E2B3E","#E2906F","#8C857A","#3F6E8C"];
+const PARTY_COLORS = ["#1C3D5A","#9E2B3E","#5E8E80","#B07A3E","#6E97C0","#E2906F","#8C857A","#3F6E8C","#7E4B58","#4F7E6F","#A85A3C","#42627E"];
+
+/* ---------- storage ---------- */
+const Store=(()=>{ let u=false; try{const t="__bp3__";localStorage.setItem(t,"1");localStorage.removeItem(t);u=true;}catch(e){u=false;}
+  const m={}; return{usable:u,
+    get(k){try{return u?localStorage.getItem(k):(m[k]??null);}catch(e){return m[k]??null;}},
+    set(k,v){try{u?localStorage.setItem(k,v):(m[k]=v);}catch(e){m[k]=v;}}};})();
+
+/* ---------- ids / dates ---------- */
+function uid(p){return p+Math.random().toString(36).slice(2,7)+Date.now().toString(36).slice(-3);}
+function safeConfirm(msg){ try{ if(typeof window.confirm!=="function") return true; return window.confirm(msg)!==false; }catch(e){ return true; } }
+
+/* ---------- in-app dialogs (work everywhere, unlike native confirm) ---------- */
+function closeOverlay(){ const o=document.getElementById("overlay"); o.style.display="none"; document.getElementById("overlayCard").innerHTML=""; }
+function openOverlay(html){ const o=document.getElementById("overlay"); document.getElementById("overlayCard").innerHTML=html; o.style.display="grid"; }
+function uiConfirm(message,opts){ opts=opts||{};
+  return new Promise(res=>{
+    openOverlay(`<div class="ov-pad">
+      <h3 class="ov-title">${esc(opts.title||"Are you sure?")}</h3>
+      <p class="ov-msg">${esc(message)}</p>
+      <div class="ov-actions">
+        <button class="ov-btn" data-no>Cancel</button>
+        <button class="ov-btn ${opts.danger?"danger":"primary"}" data-yes>${esc(opts.okText||"Yes")}</button>
+      </div></div>`);
+    const card=document.getElementById("overlayCard");
+    card.querySelector("[data-yes]").onclick=()=>{ closeOverlay(); res(true); };
+    card.querySelector("[data-no]").onclick=()=>{ closeOverlay(); res(false); };
+  });
+}
+function uiPrompt(message,initial,opts){ opts=opts||{};
+  return new Promise(res=>{
+    openOverlay(`<div class="ov-pad">
+      <h3 class="ov-title">${esc(opts.title||"Add a note")}</h3>
+      <p class="ov-msg">${esc(message)}</p>
+      <input class="ov-input" id="ovInput" value="${esc(initial||"")}" placeholder="${esc(opts.placeholder||"")}" />
+      <div class="ov-actions">
+        ${opts.allowClear?`<button class="ov-btn danger" data-clear style="margin-right:auto;">Clear</button>`:""}
+        <button class="ov-btn" data-no>Cancel</button>
+        <button class="ov-btn primary" data-yes>${esc(opts.okText||"Save")}</button>
+      </div></div>`);
+    const card=document.getElementById("overlayCard"); const inp=card.querySelector("#ovInput");
+    inp.focus(); inp.select();
+    inp.onkeydown=e=>{ if(e.key==="Enter"){ closeOverlay(); res(inp.value); } if(e.key==="Escape"){ closeOverlay(); res(null); } };
+    card.querySelector("[data-yes]").onclick=()=>{ const v=inp.value; closeOverlay(); res(v); };
+    card.querySelector("[data-no]").onclick=()=>{ closeOverlay(); res(null); };
+    const clr=card.querySelector("[data-clear]"); if(clr) clr.onclick=()=>{ closeOverlay(); res(""); };
+  });
+}
+function uiMenu(title,items){
+  openOverlay(`<div class="ov-pad" style="padding-bottom:8px;"><h3 class="ov-title">${esc(title)}</h3></div>
+    <div class="ov-menu">${items.map((it,i)=>`<button class="mi" data-i="${i}"><span class="t">${esc(it.label)}</span>${it.desc?`<span class="d">${esc(it.desc)}</span>`:""}</button>`).join("")}</div>
+    <div class="ov-pad" style="padding-top:12px;"><div class="ov-actions"><button class="ov-btn" data-no>Close</button></div></div>`);
+  const card=document.getElementById("overlayCard");
+  card.querySelectorAll(".mi").forEach(b=>b.onclick=()=>{ const it=items[+b.getAttribute("data-i")]; closeOverlay(); if(it.fn) it.fn(); });
+  card.querySelector("[data-no]").onclick=closeOverlay;
+}
+function toISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+function isoToday(){return toISO(new Date());}
+function parseISO(s){const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);}
+function isoAddDays(iso,n){const d=parseISO(iso);d.setDate(d.getDate()+n);return toISO(d);}
+function daysBetween(a,b){return Math.round((parseISO(b)-parseISO(a))/86400000);}
+const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function headerDate(d){return{wd:WD[d.getDay()],dt:`${MO[d.getMonth()]} ${d.getDate()}`};}
+function fmtMD(iso){ const [y,m,d]=iso.split("-").map(Number); return m+"/"+d; }
+function datesInWindow(ci,co){ if(!ci) return []; if(!co||co<=ci) co=isoAddDays(ci,1); const out=[]; let d=ci; while(d<co){out.push(d); d=isoAddDays(d,1);} return out; }
+function hexA(hex,a){const h=hex.replace("#","");const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return `rgba(${r},${g},${b},${a})`;}
+
+// Small inline icon indicating bed size: width + pillow count scale with capacity;
+// futon/pullout/sofa/day-bed render as a couch. Colored to match the room.
+/* ---------- bed types ---------- */
+const BED_TYPES=[
+  {group:"Beds", items:[
+    {v:"king",   label:"King"},
+    {v:"queen",  label:"Queen"},
+    {v:"twin",   label:"Twin"},
+    {v:"double", label:"Double / Full"},
+    {v:"twinxl", label:"Twin XL"},
+    {v:"calking",label:"California King"},
+  ]},
+  {group:"Common area / other", items:[
+    {v:"couch", label:"Couch / Sofa bed"},
+    {v:"air",   label:"Air mattress"},
+    {v:"cot",   label:"Cot"},
+    {v:"tent",  label:"Tent"},
+    {v:"floor", label:"Floor / Sleeping bag"},
+    {v:"crib",  label:"Crib"},
+    {v:"other", label:"Other"},
+  ]},
+];
+const BED_TYPE_LABEL={}; BED_TYPES.forEach(g=>g.items.forEach(i=>BED_TYPE_LABEL[i.v]=i.label));
+const COMMON_TYPES=new Set(["couch","air","cot","tent","floor"]);
+function bedTypeLabel(v){ return BED_TYPE_LABEL[v]||""; }
+function bedTypeOptions(cur){
+  let h=`<option value=""${cur?"":" selected"}>Type\u2026</option>`;
+  BED_TYPES.forEach(g=>{ h+=`<optgroup label="${esc(g.group)}">`+g.items.map(i=>`<option value="${i.v}"${cur===i.v?" selected":""}>${esc(i.label)}</option>`).join("")+`</optgroup>`; });
+  return h;
+}
+
+function bedIcon(bed){
+  const lower=(bed.label||"").toLowerCase();
+  const cap=Math.max(1,parseInt(bed.cap,10)||1);
+  const col=bed.roomColor||"#1C3D5A";
+  const tint=hexA(col,0.16);
+  const t=bed.type||"";
+  // tent
+  if(t==="tent"){
+    return `<svg class="bedicon" viewBox="0 0 26 18" aria-hidden="true">`
+      +`<path d="M13 3 L24 15 L2 15 Z" fill="${tint}" stroke="${col}" stroke-width="1.2" stroke-linejoin="round"/>`
+      +`<path d="M13 3 L13 15" stroke="${col}" stroke-width="1.2"/>`
+      +`<path d="M13 15 L10 11 M13 15 L16 11" stroke="${col}" stroke-width="1.1"/>`
+      +`</svg>`;
+  }
+  // crib
+  if(t==="crib"){
+    return `<svg class="bedicon" viewBox="0 0 26 18" aria-hidden="true">`
+      +`<rect x="7" y="5" width="12" height="9" rx="1.5" fill="${tint}" stroke="${col}" stroke-width="1.2"/>`
+      +`<line x1="10" y1="5" x2="10" y2="14" stroke="${col}" stroke-width="1"/>`
+      +`<line x1="13" y1="5" x2="13" y2="14" stroke="${col}" stroke-width="1"/>`
+      +`<line x1="16" y1="5" x2="16" y2="14" stroke="${col}" stroke-width="1"/>`
+      +`</svg>`;
+  }
+  // couch-like: couch/sofa, air mattress, cot, floor/sleeping bag (or label hints)
+  const couchLike = COMMON_TYPES.has(t) || (!t && /futon|pullout|sofa|couch|sleeper|day ?bed|trundle/.test(lower));
+  if(couchLike){
+    if(t==="floor"){ // sleeping bag: rounded low mat
+      return `<svg class="bedicon" viewBox="0 0 26 18" aria-hidden="true">`
+        +`<rect x="3" y="8" width="20" height="6" rx="3" fill="${tint}" stroke="${col}" stroke-width="1.2"/>`
+        +`<path d="M7 8 q3 -3 6 0" fill="none" stroke="${col}" stroke-width="1.1"/>`
+        +`</svg>`;
+    }
+    return `<svg class="bedicon" viewBox="0 0 26 18" aria-hidden="true">`
+      +`<rect x="2" y="6.5" width="22" height="8" rx="2" fill="${tint}" stroke="${col}" stroke-width="1.2"/>`
+      +`<rect x="2.5" y="3.5" width="21" height="5" rx="2" fill="${tint}" stroke="${col}" stroke-width="1.2"/>`
+      +`<rect x="1" y="8" width="3" height="6.5" rx="1.3" fill="${col}"/>`
+      +`<rect x="22" y="8" width="3" height="6.5" rx="1.3" fill="${col}"/>`
+      +`</svg>`;
+  }
+  // standard mattress; width scales with capacity, pillows = capacity
+  const W = cap<=1?13 : cap===2?19 : 23;
+  const x=(26-W)/2;
+  const n=Math.min(cap,3); let pillows=""; const slot=(W-3)/n; const pw=slot-1.4;
+  for(let i=0;i<n;i++){ const px=x+1.5+i*slot; pillows+=`<rect x="${px.toFixed(1)}" y="3.6" width="${pw.toFixed(1)}" height="4" rx="1" fill="${col}" opacity="0.9"/>`; }
+  return `<svg class="bedicon" viewBox="0 0 26 18" aria-hidden="true">`
+    +`<rect x="${x}" y="3" width="${W}" height="11" rx="2.5" fill="${tint}" stroke="${col}" stroke-width="1.2"/>`
+    +pillows
+    +`<line x1="${x}" y1="14" x2="${x}" y2="16.5" stroke="${col}" stroke-width="1.2"/>`
+    +`<line x1="${x+W}" y1="14" x2="${x+W}" y2="16.5" stroke="${col}" stroke-width="1.2"/>`
+    +`</svg>`;
+}
+
+/* ---------- default: Cape House ---------- */
+function capeHouse(){
+  return { id:"cape-house", name:"Cape House", rooms:[
+    {id:"r-downstairs", name:"Downstairs", notes:"", beds:[ {id:"cape-downstairs-queen",label:"Queen",cap:2,notes:"",type:"queen"} ]},
+    {id:"r-master", name:"Master", notes:"", beds:[
+      {id:"cape-master-queen",label:"Queen",cap:2,notes:"",type:"queen"},
+      {id:"cape-master-futon",label:"Futon",cap:1,notes:"",p2:true,type:"couch"},
+      {id:"cape-master-daybed",label:"Day bed",cap:1,notes:"",p2:true,type:"couch"}
+    ]},
+    {id:"r-tommy", name:"Tommy", notes:"", beds:[
+      {id:"cape-tommy-queen",label:"Queen",cap:2,notes:"",type:"queen"},
+      {id:"cape-tommy-twin",label:"Twin",cap:1,notes:"",p2:true,type:"twin"}
+    ]},
+    {id:"r-twin", name:"Twin Room", notes:"", beds:[
+      {id:"cape-twin-left",label:"Twin (left)",cap:1,notes:"",type:"twin"},
+      {id:"cape-twin-right",label:"Twin (right)",cap:1,notes:"",type:"twin"},
+      {id:"cape-twin-pullout",label:"Pullout",cap:2,notes:"",p2:true,type:"couch"}
+    ]}
+  ]};
+}
+function freshDB(){ const h=capeHouse(); return {
+  version:3, houses:[h], activeHouseId:h.id,
+  parties:{[h.id]:[]}, seats:{[h.id]:{}}, dayNotes:{[h.id]:{}}, meals:{[h.id]:{}}, mealNotes:{[h.id]:{}}, houseBlocks:{[h.id]:[]}, view:{[h.id]:{start:isoToday(),nights:7}} }; }
+
+/* ---------- state ---------- */
+let DB=freshDB();
+let armed=null;        // {kind:'person'|'party', id} | null
+let splitSel=null;     // (unused) retained for compatibility
+let expandedParties=new Set();  // which guest cards are expanded
+let railTab="guests";  // 'guests' | 'layout'
+let editorOpen=false;
+let addType="individual";
+let addMemberCount=2;  // for family form
+let viewMode="board";  // 'board' | 'people'
+
+/* ---------- load/save ---------- */
+function load(){ const raw=Store.get(STORAGE_KEY); if(!raw) return;
+  try{ const p=JSON.parse(raw); if(p&&p.houses&&p.houses.length) DB=normalize(p); }catch(e){} }
+function normalize(p){
+  p.version=3;
+  p.houses.forEach(h=>{ h.rooms=h.rooms||[]; h.rooms.forEach(r=>{ r.notes=r.notes||""; r.floor=r.floor||""; r.beds=r.beds||[]; r.beds.forEach(b=>{ b.notes=b.notes||""; b.type=b.type||""; b.cap=Math.max(1,parseInt(b.cap,10)||1); b.p2=!!b.p2; }); }); });
+  p.parties=p.parties||{}; p.seats=p.seats||{}; p.view=p.view||{}; p.dayNotes=p.dayNotes||{}; p.meals=p.meals||{}; p.mealNotes=p.mealNotes||{}; p.houseBlocks=p.houseBlocks||{};
+  p.houses.forEach(h=>{ p.parties[h.id]=p.parties[h.id]||[]; (p.parties[h.id]).forEach(pt=>{ pt.pref=pt.pref||""; pt.roomGroup=pt.roomGroup||""; pt.arrTime=pt.arrTime||"afternoon"; pt.depTime=pt.depTime||"morning"; pt.email=pt.email||""; pt.phone=pt.phone||""; (pt.members||[]).forEach(m=>{ m.diet=m.diet||""; }); }); p.seats[h.id]=p.seats[h.id]||{}; p.dayNotes[h.id]=p.dayNotes[h.id]||{}; p.meals[h.id]=p.meals[h.id]||{}; p.mealNotes[h.id]=p.mealNotes[h.id]||{}; p.houseBlocks[h.id]=(p.houseBlocks[h.id]||[]).map(bk=>({id:bk.id||uid("blk_"),name:bk.name||"Whole house",color:bk.color||"#7A4E8C",from:bk.from||"",to:bk.to||"",note:bk.note||""})); p.view[h.id]=p.view[h.id]||{start:isoToday(),nights:7}; });
+  if(!p.activeHouseId||!p.houses.some(h=>h.id===p.activeHouseId)) p.activeHouseId=p.houses[0].id;
+  return p;
+}
+function save(){ Store.set(STORAGE_KEY,JSON.stringify(DB));
+  const pill=document.getElementById("savedPill"),txt=document.getElementById("savedText");
+  pill.classList.toggle("warn",!Store.usable); txt.textContent=Store.usable?"Saved":"Saved (this tab only)"; }
+let saveTimer=null; function debounceSave(){clearTimeout(saveTimer);saveTimer=setTimeout(save,200);}
+
+/* ---------- accessors ---------- */
+const HID=()=>DB.activeHouseId;
+function house(){return DB.houses.find(h=>h.id===HID());}
+function parties(){return DB.parties[HID()];}
+function seats(){return DB.seats[HID()];}
+function dayNotes(){ if(!DB.dayNotes) DB.dayNotes={}; if(!DB.dayNotes[HID()]) DB.dayNotes[HID()]={}; return DB.dayNotes[HID()]; }
+function houseBlocks(){ if(!DB.houseBlocks) DB.houseBlocks={}; if(!DB.houseBlocks[HID()]) DB.houseBlocks[HID()]=[]; return DB.houseBlocks[HID()]; }
+function mealOverrides(){ if(!DB.meals) DB.meals={}; if(!DB.meals[HID()]) DB.meals[HID()]={}; return DB.meals[HID()]; }
+function mealNotes(){ if(!DB.mealNotes) DB.mealNotes={}; if(!DB.mealNotes[HID()]) DB.mealNotes[HID()]={}; return DB.mealNotes[HID()]; }
+function editMealNote(date,mealKey){
+  const meal=MEALS.find(m=>m.key===mealKey); if(!meal) return;
+  const k=date+"|"+mealKey; const cur=mealNotes()[k]||"";
+  uiPrompt(`${meal.label} on ${headerDate(parseISO(date)).dt}`, cur, {title:"What\u2019s the plan?", placeholder:"e.g. Grilled swordfish, corn, salad", okText:"Save", allowClear:!!cur}).then(v=>{
+    if(v===null) return; const t=(v||"").trim();
+    if(t) mealNotes()[k]=t; else delete mealNotes()[k];
+    renderMeals(); debounceSave();
+  });
+}
+
+/* ---- meal planning ---- */
+const DAYPARTS=[
+  {v:"earlyam",label:"Early AM",idx:0},
+  {v:"morning",label:"Morning",idx:1},
+  {v:"midday",label:"Midday",idx:2},
+  {v:"afternoon",label:"Afternoon",idx:3},
+  {v:"evening",label:"Evening",idx:4},
+  {v:"night",label:"Night/Late",idx:5},
+];
+const MEALS=[ {key:"breakfast",label:"Breakfast",idx:1}, {key:"lunch",label:"Lunch",idx:2}, {key:"dinner",label:"Dinner",idx:4} ];
+function dpIdx(v){ const d=DAYPARTS.find(x=>x.v===v); return d?d.idx:3; }
+// A person is physically at the house on `date` from arrival day through departure day (inclusive).
+function presentAtHouse(p,date){ return p.ci && p.co && date>=p.ci && date<=p.co; }
+// Default eating assumption from arrival/departure times.
+function mealDefault(p,date,meal){
+  if(!presentAtHouse(p,date)) return false;
+  if(date===p.ci && date!==p.co) return dpIdx(p.arr) <= meal.idx;       // arrival day: arrived before the meal
+  if(date===p.co && date!==p.ci) return dpIdx(p.dep) >= meal.idx;       // departure day: still here at the meal
+  return true;                                                          // full day in residence
+}
+function mealEating(p,date,meal){ const k=p.id+"|"+date+"|"+meal.key; const o=mealOverrides()[k]; return (o===true||o===false)?o:mealDefault(p,date,meal); }
+function toggleMeal(pid,date,mealKey){
+  const meal=MEALS.find(m=>m.key===mealKey); const p=personById(pid); if(!p||!meal) return;
+  const k=pid+"|"+date+"|"+mealKey; const cur=mealEating(p,date,meal);
+  const def=mealDefault(p,date,meal); const next=!cur;
+  if(next===def) delete mealOverrides()[k]; else mealOverrides()[k]=next;   // only store when it differs from default
+  renderMeals(); debounceSave();
+}
+function view(){return DB.view[HID()];}
+function bedsFlat(){ const out=[]; house().rooms.forEach((r,ri)=> r.beds.forEach(b=> out.push({...b,room:r.name,roomId:r.id,roomNotes:r.notes,floor:r.floor||"",roomColor:ROOM_COLORS[ri%ROOM_COLORS.length]}))); return out; }
+function roomIdOfBed(bedId){ for(const r of house().rooms){ if(r.beds.some(b=>b.id===bedId)) return r.id; } return null; }
+function findBed(bedId){ for(const r of house().rooms){ const b=r.beds.find(x=>x.id===bedId); if(b) return b; } return null; }
+function totalCapacity(){ return bedsFlat().reduce((s,b)=>s+b.cap,0); }
+
+/* people index: each member -> record with party dates/color */
+function partyOfPerson(pid){ for(const pt of parties()){ if((pt.members||[]).some(m=>m.id===pid)) return pt; } return null; }
+
+/* A person's bed assignment is a list of segments [{bed,from,to}] (nights [from,to)).
+ * Legacy: a bare bedId string = one segment spanning the party's whole stay. */
+function segsOf(pid){
+  let raw=seats()[pid]; if(!raw) return [];
+  const pt=partyOfPerson(pid);
+  if(typeof raw==="string"){ if(!pt||!pt.checkIn||!pt.checkOut) return []; return [{bed:raw,from:pt.checkIn,to:pt.checkOut}]; }
+  if(Array.isArray(raw)) return raw.filter(s=>s&&s.bed&&s.from&&s.to&&s.from<s.to).map(s=>({bed:s.bed,from:s.from,to:s.to})).sort((a,b)=>a.from<b.from?-1:1);
+  return [];
+}
+// Return the live, mutable segment array for a person (converting legacy string form in place).
+function ensureSegs(pid){
+  let v=seats()[pid]; const pt=partyOfPerson(pid);
+  if(typeof v==="string"){ seats()[pid]= (pt&&pt.checkIn&&pt.checkOut)?[{bed:v,from:pt.checkIn,to:pt.checkOut}]:[]; }
+  else if(!Array.isArray(v)){ seats()[pid]=[]; }
+  return seats()[pid];
+}
+
+function people(){
+  const out=[];
+  parties().forEach((pt,pi)=>{ (pt.members||[]).forEach(m=>{
+    const segs=segsOf(m.id);
+    out.push({ id:m.id, name:m.name, first:(m.name||"").split(/\s+/)[0]||m.name,
+      partyId:pt.id, partyName:pt.name, type:pt.type, color:pt.color||PARTY_COLORS[pi%PARTY_COLORS.length],
+      ci:pt.checkIn, co:pt.checkOut, arr:m.arrTime||pt.arrTime||"afternoon", dep:m.depTime||pt.depTime||"morning", diet:(m.diet||"").trim(), segs, seated:segs.length>0, bedId: segs.length?segs[0].bed:null }); }); });
+  return out;
+}
+function personById(pid){ return people().find(p=>p.id===pid)||null; }
+// Occupants of a bed, one entry PER SEGMENT (ci/co are the segment's nights so lane-packing/capacity reuse just works).
+function seatedInBed(bedId){
+  const out=[];
+  const curRoom=roomIdOfBed(bedId);
+  const moveLabel=(seg)=>{ if(!seg) return null; const b=findBed(seg.bed); if(!b) return null; return roomIdOfBed(seg.bed)===curRoom ? b.label : roomNameOfBed(seg.bed); };
+  people().forEach(p=>p.segs.forEach((s,si)=>{ if(s.bed===bedId){
+    out.push({id:p.id,name:p.name,color:p.color,ci:s.from,co:s.to,segIndex:si,segTotal:p.segs.length,partyName:p.partyName,
+      prevMove: moveLabel(si>0?p.segs[si-1]:null), nextMove: moveLabel(si<p.segs.length-1?p.segs[si+1]:null)});
+  }}));
+  return out;
+}
+
+/* A bed needs stripping on day d only if a guest checks out AND the bed either
+ * empties for that night or is re-let to a new arrival. One person leaving a
+ * shared bed while a co-occupant stays does NOT require a strip. */
+function needsStrip(persons,d){
+  const checkout=persons.some(o=>o.co===d); if(!checkout) return false;
+  const occupiedThatNight=persons.some(o=>o.ci<=d && d<o.co);
+  const arrival=persons.some(o=>o.ci===d);
+  return !occupiedThatNight || arrival;
+}
+function viewDates(){ const v=view(); const out=[]; let d=v.start; const n=Math.max(1,Math.min(120,parseInt(v.nights,10)||1)); for(let i=0;i<n;i++){out.push(d); d=isoAddDays(d,1);} return out; }
+
+/* ---------- capacity ---------- */
+function bedFreeForWindow(bedId,ci,co,excludeId){
+  const bed=findBed(bedId); if(!bed) return 0;
+  const occ=seatedInBed(bedId).filter(p=>p.id!==excludeId);
+  let maxOv=0; datesInWindow(ci,co).forEach(d=>{ let c=0; occ.forEach(p=>{ if(p.ci&&p.co&&p.ci<=d&&d<p.co) c++; }); if(c>maxOv)maxOv=c; });
+  return bed.cap-maxOv;
+}
+
+/* ---------- lanes (interval partition) ---------- */
+function computeLanes(persons){
+  const valid=persons.filter(p=>p.ci&&p.co);
+  const sorted=[...valid].sort((a,b)=> a.ci<b.ci?-1:a.ci>b.ci?1:(a.co<b.co?-1:1));
+  const lanes=[];
+  sorted.forEach(p=>{ let placed=false;
+    for(const lane of lanes){ if(lane.last<=p.ci){ lane.items.push(p); lane.last=p.co; placed=true; break; } }
+    if(!placed) lanes.push({last:p.co,items:[p]}); });
+  return lanes;
+}
+
+/* ================================================================ RENDER */
+function renderAll(){ renderControls(); renderAddForm(); renderParties(); renderEditor(); renderGrid(); renderPeople(); renderMeals(); renderIssues(); renderViewMode(); renderStatus(); }
+
+function renderViewMode(){
+  const board=document.querySelector(".grid-wrap table.grid");
+  const pv=document.getElementById("peopleView");
+  const mv=document.getElementById("mealsView");
+  const gs=document.getElementById("getStarted");
+  const showStart = viewMode==="board" && parties().length===0;
+  if(gs) gs.style.display = showStart ? "block" : "none";
+  board.style.display = (viewMode==="board" && !showStart) ? "" : "none";
+  pv.style.display = viewMode==="people" ? "" : "none";
+  if(mv) mv.style.display = viewMode==="meals" ? "" : "none";
+  const setActive=(id,on)=>{ const b=document.getElementById(id); if(b) b.classList.toggle("primary",on); };
+  setActive("btnBoardView", viewMode==="board");
+  setActive("btnPeopleView", viewMode==="people");
+  setActive("btnMealsView", viewMode==="meals");
+}
+function setViewMode(mode){
+  viewMode=mode;
+  if(mode==="people") renderPeople();
+  if(mode==="meals") renderMeals();
+  renderViewMode();
+}
+function renderMeals(){
+  const mv=document.getElementById("mealsView"); if(!mv) return;
+  const dates=viewDates(); const ppl=people().filter(p=>p.ci&&p.co);
+  if(!ppl.length){ mv.innerHTML=`<div class="empty-note">Add guests with check-in/out dates (and rough arrive/leave times) to plan meals.</div>`; return; }
+  let html=`<table class="meals"><thead><tr><th class="mday">Day</th>${MEALS.map(m=>`<th>${m.label}</th>`).join("")}</tr></thead><tbody>`;
+  dates.forEach(d=>{
+    const hd=headerDate(parseISO(d)); const note=dayNotes()[d];
+    const present=ppl.filter(p=>presentAtHouse(p,d));
+    const cells=MEALS.map(m=>{
+      const chips=present.map(p=>{ const eat=mealEating(p,d,m);
+        const styleOn=eat?`background:${hexA(p.color,0.16)};border-color:${p.color};color:${p.color}`:"";
+        return `<button class="mchip ${eat?'on':'off'}" data-meal="${m.key}" data-mdate="${d}" data-mpid="${p.id}" style="${styleOn}" title="${esc(p.name)} — ${eat?'eating here (click if they\\u2019re out)':'not eating here (click to add)'}">${esc(p.first)}</button>`;
+      }).join("");
+      const count=present.filter(p=>mealEating(p,d,m)).length;
+      const note=mealNotes()[d+"|"+m.key];
+      const noteEl = note
+        ? `<button class="mealnote" data-mealnote="${d}|${m.key}" title="Click to edit or clear">${esc(note)}</button>`
+        : `<button class="addmealnote" data-mealnote="${d}|${m.key}" title="Add what you're planning to eat">+ what's cooking?</button>`;
+      const diets=present.filter(p=>mealEating(p,d,m)&&p.diet).map(p=>`${p.first}: ${p.diet}`);
+      const dietEl = diets.length?`<div class="mdiet-note" title="Dietary notes for people eating this meal">&#9888; ${diets.map(esc).join(" \u00b7 ")}</div>`:"";
+      return `<td class="mcell"><div class="mcount ${count?'':'zero'}">${count} eating</div>${noteEl}${dietEl}<div class="mchips">${chips||'<span class="mnone">nobody here</span>'}</div></td>`;
+    }).join("");
+    html+=`<tr><th class="mday"><div class="wd">${hd.wd}</div><div class="dt">${hd.dt}</div>${note?`<div class="mnote" title="${esc(note)}">${esc(note)}</div>`:""}</th>${cells}</tr>`;
+  });
+  html+=`</tbody></table>
+    <div class="meals-key">Click a name to flip whether they're eating at the house (faded = out). Click <b>+ what's cooking?</b> to jot the menu for any meal. Defaults come from each guest's arrive / leave times — set per-person on couples and families.</div>`;
+  mv.innerHTML=html;
+}
+
+function renderControls(){
+  const sel=document.getElementById("houseSelect");
+  sel.innerHTML=DB.houses.map(h=>`<option value="${esc(h.id)}" ${h.id===HID()?"selected":""}>${esc(h.name)}</option>`).join("");
+  document.getElementById("startDate").value=view().start;
+  document.getElementById("nights").value=view().nights;
+  document.getElementById("layoutHouseName").textContent=house().name;
+}
+
+function renderAddForm(){
+  document.getElementById("addType").value=addType;
+  const nameRow=document.getElementById("addNameRow");
+  const mem=document.getElementById("addMembers");
+  if(addType==="individual"){ nameRow.style.display=""; document.getElementById("addName").placeholder="Name"; mem.innerHTML=""; }
+  else if(addType==="couple"){ nameRow.style.display="none"; mem.innerHTML=
+    `<div class="row"><input class="addmem" type="text" placeholder="Person 1" /></div>
+     <div class="row"><input class="addmem" type="text" placeholder="Person 2" /></div>`; }
+  else { nameRow.style.display=""; document.getElementById("addName").placeholder="Family name";
+    let h=""; for(let i=0;i<addMemberCount;i++) h+=`<div class="row"><input class="addmem" type="text" placeholder="Member ${i+1}" /></div>`;
+    h+=`<div class="row"><button id="addMoreMember" class="mini" type="button">+ Member</button></div>`; mem.innerHTML=h; }
+  if(!document.getElementById("addIn").value){ const v=view(); document.getElementById("addIn").value=v.start; document.getElementById("addOut").value=isoAddDays(v.start, Math.max(1,v.nights)); }
+}
+
+function renderParties(){
+  const list=document.getElementById("partyList");
+  const total=parties().length;
+  document.getElementById("guestHint").style.display = total? "none":"block";
+  const pc=document.getElementById("plistControls"); if(pc) pc.style.display = total? "flex":"none";
+  const groupLabels=[...new Set(parties().map(p=>(p.roomGroup||"").trim()).filter(Boolean))];
+  const datalist=`<datalist id="roomGroups">${groupLabels.map(g=>`<option value="${esc(g)}"></option>`).join("")}</datalist>`;
+  list.innerHTML=datalist+parties().map((pt,pi)=>{
+    const color=pt.color||PARTY_COLORS[pi%PARTY_COLORS.length];
+    const nights = (pt.checkIn&&pt.checkOut)? Math.max(1,daysBetween(pt.checkIn,pt.checkOut)) : 0;
+    const typeLabel={individual:"Individual",couple:"Couple",family:"Family"}[pt.type]||"";
+    const expanded=expandedParties.has(pt.id);
+    const memCount=(pt.members||[]).length;
+    const seatedCount=(pt.members||[]).filter(m=>segsOf(m.id).length>0).length;
+    const anyDiet=(pt.members||[]).some(m=>(m.diet||"").trim());
+    const sum=`${pt.checkIn?fmtMD(pt.checkIn):"?"}\u2013${pt.checkOut?fmtMD(pt.checkOut):"?"} \u00b7 ${seatedCount}/${memCount} placed`;
+    const members=(pt.members||[]).map(m=>{
+      const segs=segsOf(m.id);
+      const seated=segs.length>0;
+      let seatTxt="no bed", seatTitle="";
+      if(seated){
+        seatTxt=segs.map(s=>{const b=findBed(s.bed);return b?b.label:"?";}).join(" \u2192 ");
+        seatTitle=segs.map(s=>{const b=findBed(s.bed);return (b?b.label:"?")+" "+fmtMD(s.from)+"\u2013"+fmtMD(s.to);}).join("   ");
+      }
+      const gap = seated && pt.checkIn && pt.checkOut && datesInWindow(pt.checkIn,pt.checkOut).some(d=>!segs.some(s=>s.from<=d&&d<s.to));
+      const armedP = armed&&armed.kind==="person"&&armed.id===m.id ? "armed":"";
+      const multi=memCount>1;
+      const mtimes = multi ? `<div class="mtimes">
+          <span class="mt-lab">arrives</span><select class="mt-sel" data-marr="${m.id}">${dpOptions(m.arrTime||pt.arrTime||"afternoon")}</select>
+          <span class="mt-lab">leaves</span><select class="mt-sel" data-mdep="${m.id}">${dpOptions(m.depTime||pt.depTime||"morning")}</select>
+        </div>` : "";
+      return `<div class="member">
+        <div class="member-main">
+          <input class="mname" data-mname="${m.id}" value="${esc(m.name)}" />
+          <span class="seat ${seated?"seated":""}" title="${esc(seatTitle)}">${esc(seatTxt)}${gap?`<span class="gapdot" title="No bed on some nights of this stay">gap</span>`:""}</span>
+          <button class="pill-btn ${armedP}" draggable="true" data-arm-person="${m.id}" title="Drag onto a bed, or tap to place">place</button>
+          ${seated?`<button class="iconbtn" data-unseat="${m.id}" title="Take out of all beds">&times;</button>`:`${pt.type==="family"?`<button class="iconbtn" data-delmember="${m.id}" title="Remove member">&minus;</button>`:""}`}
+        </div>
+        ${mtimes}
+        <input class="mdiet" data-mdiet="${m.id}" value="${esc(m.diet||"")}" placeholder="Dietary / allergies (optional)" />
+      </div>`;
+    }).join("");
+    const armedParty = armed&&armed.kind==="party"&&armed.id===pt.id ? "armed":"";
+    const body=`<div class="pbody" ${expanded?"":'style="display:none"'}>
+      <div class="prow"><input class="pname" data-pname="${pt.id}" value="${esc(pt.name)}" placeholder="Guest / party name" /></div>
+      <div class="pdates">
+        <div class="f"><label>Check-in</label><input type="date" data-cin="${pt.id}" value="${esc(pt.checkIn||"")}"/></div>
+        <div class="f"><label>Check-out</label><input type="date" data-cout="${pt.id}" value="${esc(pt.checkOut||"")}"/></div>
+      </div>
+      <div class="ptimes" ${memCount>1?'style="display:none"':''}>
+        <div class="f"><label title="Roughly when they arrive — used for meal planning">Arrives</label><select data-arr="${pt.id}">${dpOptions(pt.arrTime||"afternoon")}</select></div>
+        <div class="f"><label title="Roughly when they leave — used for meal planning">Leaves</label><select data-dep="${pt.id}">${dpOptions(pt.depTime||"morning")}</select></div>
+      </div>
+      <div class="pn">${nights?`${nights} night${nights>1?"s":""}`:`set dates`}</div>
+      <div class="ppref"><label>Prefers</label><select data-pref="${pt.id}">${prefOptions(pt.pref||"")}</select></div>
+      <div class="ppref adv"><label title="Type the same label on parties who are OK sharing one room">Room with</label>
+        <input list="roomGroups" data-roomgroup="${pt.id}" value="${esc(pt.roomGroup||"")}" placeholder="(own room) — e.g. Cousins" /></div>
+      <div class="pcontact">
+        <div class="f"><label>Email</label><input type="email" data-pemail="${pt.id}" value="${esc(pt.email||"")}" placeholder="optional"/></div>
+        <div class="f"><label>Phone</label><input type="tel" data-pphone="${pt.id}" value="${esc(pt.phone||"")}" placeholder="optional"/></div>
+      </div>
+      ${members}
+      <div class="pactions">
+        ${pt.type==="family"?`<button class="iconbtn" data-addmember="${pt.id}">+ Member</button>`:""}
+        <button class="pill-btn ${armedParty}" draggable="true" data-arm-party="${pt.id}" title="Drag onto a bed, or tap to place the group">place together</button>
+        <button class="iconbtn danger" data-delparty="${pt.id}">Delete</button>
+      </div>
+    </div>`;
+    return `<div class="party ${expanded?"":"collapsed"}" data-party="${pt.id}" style="border-left-color:${color}">
+      <div class="phead" data-toggle-party="${pt.id}" title="Click to expand or collapse this guest">
+        <span class="caret">${expanded?"\u25be":"\u25b8"}</span>
+        <span class="pname-disp">${esc(pt.name||"(unnamed)")}</span>
+        ${anyDiet?`<span class="dietflag" title="Has dietary notes">diet</span>`:""}
+        <span class="psum">${sum}</span>
+      </div>
+      ${body}
+    </div>`;
+  }).join("");
+}
+
+function renderEditor(){
+  document.getElementById("editorBody").classList.toggle("collapsed",!editorOpen);
+  document.getElementById("btnToggleEditor").textContent=editorOpen?"Done":"Edit";
+  const beds=bedsFlat();
+  document.getElementById("layoutSummary").textContent=`${house().rooms.length} rooms · ${beds.length} beds · sleeps ${totalCapacity()}`;
+  if(!editorOpen) return;
+  const cont=document.getElementById("roomsEditor");
+  cont.innerHTML=house().rooms.map(r=>`
+    <div class="room-edit" data-room="${r.id}">
+      <div class="rhead">
+        <input class="rname" data-room="${r.id}" value="${esc(r.name)}" />
+        <input class="rfloor" data-room="${r.id}" placeholder="Floor" value="${esc(r.floor||"")}" title="Group rooms by floor on the board (e.g. 1st Floor, Basement)" />
+        <button class="iconbtn" data-delroom="${r.id}">Delete</button>
+      </div>
+      <input class="notes-in rnotes" data-room="${r.id}" placeholder="Room notes (optional)" value="${esc(r.notes||"")}" />
+      ${r.beds.map(b=>`
+        <div class="bed-edit" data-bed="${b.id}">
+          <input class="lbl" data-bed="${b.id}" value="${esc(b.label)}" placeholder="Bed name" />
+          <select class="btype" data-bed="${b.id}" title="Bed / surface type">${bedTypeOptions(b.type||"")}</select>
+          <span class="cap-lab">sleeps</span>
+          <input class="cap" type="number" min="1" max="8" data-bed="${b.id}" value="${b.cap}" />
+          <label class="p2-lab" title="Overflow bed — auto-suggest uses it only when primary beds are full"><input type="checkbox" class="p2box" data-bed="${b.id}" ${b.p2?"checked":""}/> P2</label>
+          <button class="iconbtn" data-delbed="${b.id}" title="Delete bed">&times;</button>
+        </div>
+        <input class="bed-note bnotes" data-bed="${b.id}" placeholder="Bed notes (optional)" value="${esc(b.notes||"")}" />
+      `).join("")}
+      <button class="mini" data-addbed="${r.id}" style="margin-top:4px;">+ Bed</button>
+    </div>`).join("");
+}
+
+function renderGrid(){
+  let beds=bedsFlat(); const dates=viewDates(); const cap=totalCapacity();
+  const ppl=people();
+  const blocks=houseBlocks().filter(bk=>bk.from&&bk.to);
+  const blockSet=new Set(); blocks.forEach(bk=>datesInWindow(bk.from,bk.to).forEach(d=>blockSet.add(d)));
+  const anyFloor = beds.some(b=>b.floor && b.floor.trim());
+  if(anyFloor){ const order=[]; beds.forEach(b=>{ const f=(b.floor||"").trim()||"\u00b7"; if(!order.includes(f)) order.push(f); });
+    beds=[...beds].sort((a,b)=> order.indexOf((a.floor||"").trim()||"\u00b7") - order.indexOf((b.floor||"").trim()||"\u00b7")); }
+
+  // header
+  const notes=dayNotes();
+  const occOf=d=>{ let c=0; ppl.forEach(p=>p.segs.forEach(s=>{ if(s.from<=d&&d<s.to)c++; })); return c; };
+  let thead=`<thead><tr><th class="corner">Room / Bed</th>`;
+  dates.forEach(d=>{
+    const hd=headerDate(parseISO(d));
+    const occ=occOf(d), prev=occOf(isoAddDays(d,-1));
+    let cin=0,cout=0; ppl.forEach(p=>{ if(p.ci===d) cin++; if(p.co===d) cout++; });
+    const pct=cap?Math.round(occ/cap*100):0; const full=occ>=cap&&occ>0?"full":"";
+    const openDay = occ>0 && prev===0;
+    const closeDay = occ===0 && prev>0;
+    const note=notes[d];
+    thead+=`<th class="date ${blockSet.has(d)?'blocked':''}" data-date="${d}"><div class="wd">${hd.wd}</div><div class="dt">${hd.dt}</div>
+      <div class="occ">${occ}/${cap}</div><div class="meter ${full}"><span style="width:${pct}%"></span></div>
+      <div class="io">in ${cin} &middot; out ${cout}</div>
+      ${blockSet.has(d)?`<span class="blockflag" title="Whole house is blocked this night">&#128274; held</span>`:""}
+      ${openDay?`<span class="hopen" title="First arrival — run the house-opening procedure">House Open</span>`:""}
+      ${closeDay?`<span class="hclose" title="Everyone has left — run the house-closing procedure">House Close</span>`:""}
+      ${note?`<button class="daynote" data-daynote="${d}" title="Click to edit or clear">${esc(note)}</button>`:`<button class="addnote" data-daynote="${d}" title="Add a note to this day">+ note</button>`}
+    </th>`;
+  });
+  thead+=`</tr></thead>`;
+
+  // body
+  let tbody="<tbody>";
+  // whole-house blocks render above the beds
+  if(blocks.length){
+    const items=blocks.map(bk=>({id:bk.id,name:bk.name,color:bk.color||"#7A4E8C",ci:bk.from,co:bk.to,note:bk.note}));
+    const blanes=computeLanes(items);
+    blanes.forEach((lane,li)=>{
+      tbody+="<tr class='blockrow'>";
+      if(li===0) tbody+=`<th class="bedcol blockhead" rowspan="${blanes.length}">&#128274; Whole-house holds</th>`;
+      dates.forEach(d=>{
+        const bk=lane.items.find(p=>p.ci<=d&&d<p.co);
+        if(bk){ const start=d===bk.ci, end=d===isoAddDays(bk.co,-1);
+          const st=[`background:${hexA(bk.color,0.22)}`,`border-top:1px solid ${bk.color}`,`border-bottom:1px solid ${bk.color}`,start?`border-left:4px solid ${bk.color}`:"",end?`border-right:4px solid ${bk.color}`:"",!end?"border-right:none":"",`border-top-left-radius:${start?7:0}px`,`border-bottom-left-radius:${start?7:0}px`,`border-top-right-radius:${end?7:0}px`,`border-bottom-right-radius:${end?7:0}px`].filter(Boolean).join(";");
+          tbody+=`<td class="lane blocklane"><div class="blockbar" data-block="${bk.id}" style="${st}" title="${esc(bk.name)}${bk.note?' \u2014 '+esc(bk.note):''} (click to edit)">${start?`&#128274; ${esc(bk.name)}`:""}</div></td>`;
+        } else tbody+=`<td class="lane blocklane"></td>`;
+      });
+      tbody+="</tr>";
+    });
+  }
+  let prevRoomId=null, prevFloor=null;
+  beds.forEach(b=>{
+    const persons=seatedInBed(b.id);
+    const lanes=computeLanes(persons);
+    const laneRows=Math.max(b.cap,lanes.length);
+    const hasNote=(b.notes&&b.notes.trim())||(b.roomNotes&&b.roomNotes.trim());
+    const noteTitle = [b.roomNotes&&`Room: ${b.roomNotes}`, b.notes&&`Bed: ${b.notes}`].filter(Boolean).join("  |  ");
+    if(anyFloor){ const f=(b.floor||"").trim(); if(f!==prevFloor){ prevFloor=f; tbody+=`<tr class="floorhead"><td colspan="${dates.length+1}">${esc(f||"Unspecified floor")}</td></tr>`; } }
+    const roomStart = b.roomId!==prevRoomId; prevRoomId=b.roomId;
+    const roomEdge = roomStart?`border-top:3px solid ${b.roomColor};`:"";
+    for(let li=0; li<laneRows; li++){
+      const lane=lanes[li]; const overflow=li>=b.cap;
+      const topEdge = (roomStart&&li===0)?roomEdge:"";
+      tbody+="<tr>";
+      if(li===0){
+        tbody+=`<th class="bedcol" data-bed="${b.id}" rowspan="${laneRows}" style="border-left:4px solid ${b.roomColor};${topEdge}">
+          <span class="rowgrip bedgrip" draggable="true" data-bedmove="${b.id}" title="Drag to reorder this bed">&#10303;</span>
+          <div class="room" style="color:${b.roomColor}">${roomStart?`<span class="rowgrip roomgrip" draggable="true" data-roommove="${b.roomId}" title="Drag to move this whole room">&#10303;</span>`:""}${esc(b.room)}</div>
+          <div class="bed">${bedIcon(b)}${esc(b.label)}${b.p2?`<span class="p2tag" title="Overflow bed — filled only at capacity">P2</span>`:""}${hasNote?`<span class="noteflag" title="${esc(noteTitle)}">note</span>`:""}</div>
+          <div class="cap">Sleeps ${b.cap}${b.type?` \u00b7 ${esc(bedTypeLabel(b.type))}`:""}</div></th>`;
+      }
+      dates.forEach(d=>{
+        let occ=null;
+        if(lane) occ=lane.items.find(p=>p.ci<=d&&d<p.co);
+        // strip needed once per bed (top lane) only when the bed truly turns over
+        const turnover = (li===0) && needsStrip(persons,d);
+        const turnchip = turnover?`<span class="turnchip" title="Bed turns over — strip &amp; remake before the next guest">&#8635; change sheets</span>`:"";
+        if(occ){
+          const start=d===occ.ci;
+          const lastNight=isoAddDays(occ.co,-1);
+          const end=d===lastNight;
+          const cont=!end;
+          const selected=splitSel&&splitSel.pid===occ.id&&splitSel.seg===occ.segIndex;
+          const split=occ.segTotal>1;
+          const nights=Math.max(1,daysBetween(occ.ci,occ.co));
+          const col=overflow?"#c8654a":occ.color;
+          const style=[
+            `background:${hexA(col,0.16)}`,
+            `border-top:1px solid ${col}`,
+            `border-bottom:1px solid ${col}`,
+            start?`border-left:4px solid ${col}`:``,
+            end?`border-right:4px solid ${col}`:``,
+            cont?`border-right:none`:``,
+            `border-top-left-radius:${start?8:0}px`,`border-bottom-left-radius:${start?8:0}px`,
+            `border-top-right-radius:${end?8:0}px`,`border-bottom-right-radius:${end?8:0}px`,
+          ].filter(Boolean).join(";");
+          // the date range lives on the 2nd night cell (or the only cell for a 1-night stay) so it never fights the name
+          const infoCell = (start&&end) || d===isoAddDays(occ.ci,1);
+          let inner="";
+          if(start){
+            inner+=`<span class="grip grip-l" data-person="${occ.id}" data-seg="${occ.segIndex}" data-edge="start" title="Drag to change check-in"></span>`;
+            if(occ.segIndex>0 && occ.prevMove) inner+=`<span class="movechip from" title="Moved here from ${esc(occ.prevMove)}">&#8617;&#65038; ${esc(occ.prevMove)}</span>`;
+            inner+=`<span class="who" style="color:${overflow?'#7a1f2b':'#1C3D5A'}">${esc(occ.name)}</span>`;
+            if(split) inner+=`<span class="splittag" title="Part ${occ.segIndex+1} of ${occ.segTotal} — this guest changes beds mid-stay">${occ.segIndex+1}/${occ.segTotal}</span>`;
+          }
+          if(infoCell) inner+=`<span class="stayinfo">${fmtMD(occ.ci)}-${fmtMD(occ.co)} (${nights} Night${nights>1?"s":""})</span>`;
+          if(end){
+            if(occ.segIndex<occ.segTotal-1 && occ.nextMove) inner+=`<span class="movechip to" title="Moves to ${esc(occ.nextMove)} next" style="margin-left:auto;">${esc(occ.nextMove)} &#8618;&#65038;</span>`;
+            inner+=`<button class="x" data-rmseg="${occ.id}" data-seg="${occ.segIndex}" title="Remove this stretch" style="${(occ.segIndex<occ.segTotal-1&&occ.nextMove)?'':'margin-left:auto;'}">&times;</button>`;
+            inner+=`<span class="grip grip-r" data-person="${occ.id}" data-seg="${occ.segIndex}" data-edge="end" title="Drag to change check-out"></span>`;
+          } else if(start){
+            inner+=`<button class="x" data-rmseg="${occ.id}" data-seg="${occ.segIndex}" title="Remove this stretch" style="margin-left:auto;">&times;</button>`;
+          }
+          tbody+=`<td class="lane occ ${overflow?'conflict':''}" data-bed="${b.id}" data-date="${d}" style="${topEdge}">${turnchip}
+            <div class="bar${selected?' selected':''}${split?' issplit':''}" draggable="true" data-person="${occ.id}" data-seg="${occ.segIndex}" title="${esc(occ.partyName)} · ${esc(occ.ci)}→${esc(occ.co)}${occ.segTotal>1?` · part ${occ.segIndex+1} of ${occ.segTotal}`:''}${overflow?' · OVER CAPACITY':''}" style="${style}">${inner}</div></td>`;
+        } else {
+          tbody+=`<td class="lane empty" data-bed="${b.id}" data-date="${d}" style="${topEdge}">${turnchip}</td>`;
+        }
+      });
+      tbody+="</tr>";
+    }
+  });
+  tbody+="</tbody>";
+
+  // housekeeping footer (count of beds that genuinely turn over each morning)
+  let tfoot=`<tfoot><tr><th class="bedcol">Housekeeping (strip &amp; remake)</th>`;
+  const bedPersons={}; beds.forEach(b=>{ bedPersons[b.id]=seatedInBed(b.id); });
+  dates.forEach(d=>{
+    const labels=[]; beds.forEach(b=>{ if(needsStrip(bedPersons[b.id],d)) labels.push(b.label); });
+    const cnt=labels.length;
+    tfoot+=`<td class="hk ${cnt?"":"zero"}" title="${esc(labels.join(", "))}"><span class="n">${cnt||"—"}</span>${cnt?" strip":""}</td>`;
+  });
+  tfoot+=`</tr></tfoot>`;
+
+  document.getElementById("grid").innerHTML=thead+tbody+tfoot;
+  renderViewMode();
+}
+
+function renderStatus(){
+  const st=document.getElementById("statusText"), cancel=document.getElementById("btnCancelArm");
+  if(armed){
+    let label="";
+    if(armed.kind==="person"){ const p=personById(armed.id); label=p?p.name:""; }
+    else { const pt=parties().find(x=>x.id===armed.id); label=pt?pt.name+" (group)":""; }
+    st.innerHTML=`Placing <span class="armed-name">${esc(label)}</span> — tap a bed to place them. Esc to cancel.`;
+    cancel.style.display="";
+  } else if(splitSel){
+    st.innerHTML=`Split mode: click a <b>dotted line</b> in the highlighted stay to break it there, then drag the new piece to another bed. Esc to cancel.`;
+    cancel.style.display="none";
+  } else { st.textContent='Tip: click an empty slot to add a guest \u00b7 click a stay to edit it (dates, contact, diet, beds) \u00b7 drag bar edges to change dates.'; cancel.style.display="none"; }
+  const ppl=people(); const seated=ppl.filter(p=>p.seated).length;
+  document.getElementById("counts").textContent=`${ppl.length} guests · ${seated} in a bed · ${ppl.length-seated} without`;
+}
+
+/* ================================================================ SEATING */
+function seatPerson(pid,bedId){
+  const p=personById(pid); if(!p) return false;
+  const over = bedFreeForWindow(bedId,p.ci,p.co,pid) < 1;
+  seats()[pid]=bedId;
+  if(over) flash(`Heads up: that bed is full \u2014 ${p.first||p.name} is double-booked and flagged as a conflict.`);
+  return true;
+}
+function seatPartyInBed(partyId,bedId){
+  const pt=parties().find(x=>x.id===partyId); if(!pt) return;
+  let seatedCount=0, over=false;
+  (pt.members||[]).forEach(m=>{ if(!seats()[m.id]){ if(bedFreeForWindow(bedId,pt.checkIn,pt.checkOut,m.id)<1) over=true; seats()[m.id]=bedId; seatedCount++; } });
+  if(over) flash("Placed together \u2014 that bed is now over capacity (flagged as a conflict).");
+  if((pt.members||[]).every(m=>seats()[m.id])) armed=null;
+  return seatedCount;
+}
+/* ---- segment operations (mid-stay bed changes) ---- */
+function moveSegment(pid,segIndex,bedId){
+  const segs=ensureSegs(pid); const s=segs[segIndex]; if(!s) return false;
+  if(s.bed===bedId) return false;
+  const over = bedFreeForWindow(bedId,s.from,s.to,pid) < 1;
+  s.bed=bedId;
+  if(over) flash("Moved \u2014 that bed is now over capacity (flagged as a conflict).");
+  return true;
+}
+function splitSegmentAt(pid,date){
+  const segs=ensureSegs(pid); const i=segs.findIndex(s=>s.from<date && date<s.to); if(i<0) return false;
+  const s=segs[i]; segs.splice(i+1,0,{bed:s.bed,from:date,to:s.to}); s.to=date; return true;
+}
+function removeSegment(pid,segIndex){
+  const segs=ensureSegs(pid); if(segIndex<0||segIndex>=segs.length) return;
+  segs.splice(segIndex,1); if(!segs.length) delete seats()[pid];
+  afterSeatChange();
+}
+function unseat(pid){ delete seats()[pid]; afterSeatChange(); }
+function afterSeatChange(){ renderGrid(); renderPeople(); renderIssues(); renderParties(); renderStatus(); debounceSave(); }
+function refreshAux(){ renderPeople(); renderIssues(); }
+
+// Drag a bar edge to change a segment's nights. `date` = column under the cursor; `segIndex` = which piece.
+// Outer edges also move the party's intended check-in/out; interior edges move the handoff between pieces.
+function applyResize(personId, segIndex, edge, date){
+  const pt=partyOfPerson(personId); if(!pt) return;
+  const segs=ensureSegs(personId); const s=segs[segIndex]; if(!s) return;
+  if(edge==="start"){
+    let from=date;
+    if(segIndex===0){
+      const maxFrom=isoAddDays(s.to,-1); if(from>maxFrom) from=maxFrom;
+      if(from===s.from) return; s.from=from; pt.checkIn=from;
+    } else {
+      const prev=segs[segIndex-1]; const minFrom=isoAddDays(prev.from,1), maxFrom=isoAddDays(s.to,-1);
+      if(from<minFrom)from=minFrom; if(from>maxFrom)from=maxFrom;
+      if(from===s.from) return; s.from=from; prev.to=from;   // keep handoff contiguous
+    }
+  } else {
+    let to=isoAddDays(date,1);   // this column is the last night
+    if(segIndex===segs.length-1){
+      const minTo=isoAddDays(s.from,1); if(to<minTo)to=minTo;
+      if(to===s.to) return; s.to=to; pt.checkOut=to;
+    } else {
+      const next=segs[segIndex+1]; const minTo=isoAddDays(s.from,1), maxTo=isoAddDays(next.to,-1);
+      if(to<minTo)to=minTo; if(to>maxTo)to=maxTo;
+      if(to===s.to) return; s.to=to; next.from=to;           // keep handoff contiguous
+    }
+  }
+  renderGrid(); renderParties(); refreshAux();
+}
+
+function placeArmedInto(bedId){
+  if(!armed) return;
+  if(armed.kind==="person"){ if(seatPerson(armed.id,bedId)){ armed=null; afterSeatChange(); } }
+  else { seatPartyInBed(armed.id,bedId); afterSeatChange(); }
+}
+/* ---------- tooltips (hover, desktop only) ---------- */
+let _tipEl=null,_tipTimer=null,_tipFor=null;
+function _ensureTip(){ if(!_tipEl){ _tipEl=document.createElement("div"); _tipEl.id="tip"; document.body.appendChild(_tipEl); } return _tipEl; }
+function _tipText(el){
+  if(el.hasAttribute("data-tip")) return el.getAttribute("data-tip");
+  if(el.hasAttribute("title")){ const t=el.getAttribute("title")||""; el.setAttribute("data-tip",t); if(t&&!el.getAttribute("aria-label")) el.setAttribute("aria-label",t); el.removeAttribute("title"); return t; }
+  return "";
+}
+function _showTip(el){
+  if(!el.isConnected) return; const txt=_tipText(el); if(!txt){ return; }
+  const tip=_ensureTip(); tip.textContent=txt; tip.style.left="0px"; tip.style.top="0px"; tip.classList.add("show");
+  const r=el.getBoundingClientRect(); const tw=tip.offsetWidth, th=tip.offsetHeight; const M=6;
+  let left=r.left + r.width/2 - tw/2;
+  let top=r.bottom + 9; let above=false;
+  if(top + th > window.innerHeight - M){ top = r.top - th - 9; above=true; }
+  left=Math.max(M, Math.min(left, window.innerWidth - tw - M)); top=Math.max(M, top);
+  tip.style.left=left+"px"; tip.style.top=top+"px";
+  const cx=r.left + r.width/2 - left; tip.style.setProperty("--ax", Math.max(10,Math.min(tw-10,cx))+"px");
+  tip.style.setProperty("--ay", above?(th-4)+"px":"-5px");
+}
+function _hideTip(){ if(_tipEl) _tipEl.classList.remove("show"); if(_tipTimer){clearTimeout(_tipTimer);_tipTimer=null;} _tipFor=null; }
+function initTooltips(){
+  if(window.matchMedia && !window.matchMedia("(hover:hover)").matches) return;  // no hover (touch) -> skip
+  const SEL="[data-tip],[title]";
+  document.addEventListener("mouseover",e=>{ const el=e.target.closest(SEL); if(!el||el===_tipFor) return; _tipFor=el; if(_tipTimer) clearTimeout(_tipTimer); _tipTimer=setTimeout(()=>{ if(_tipFor===el) _showTip(el); }, 340); });
+  document.addEventListener("mouseout",e=>{ const el=e.target.closest(SEL); if(!el) return; const to=e.relatedTarget; if(to&&el.contains(to)) return; _hideTip(); });
+  document.addEventListener("mousedown",_hideTip,true);
+  window.addEventListener("scroll",_hideTip,true);
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape") _hideTip(); });
+}
+// plain-language tips for the big buttons that had none
+const UI_TIPS={
+  btnNewHouse:"Start a brand-new house with its own rooms and beds",
+  btnRenameHouse:"Rename this house",
+  btnDupHouse:"Make a copy of this house and its layout",
+  btnDelHouse:"Delete this house and everything in it",
+  btnFit:"Zoom the board to fit everyone's stays",
+  startDate:"The first day shown on the board",
+  nights:"How many days the board shows at once",
+  btnExportAll:"Save a backup file of everything (all houses & guests)",
+  btnImportAll:"Load guests & layout from a backup file",
+  btnExportCsv:"Download the plan as a spreadsheet (.csv)",
+  btnPrint:"Print the current board",
+  btnResetAll:"Erase everything and start fresh",
+  btnIWant:"A menu of common things you might want to do",
+  btnHelp:"Open the full help guide",
+  btnAutoSuggest:"Automatically place every guest into the best available bed",
+  btnBoardView:"The night-by-night sleeping board",
+  btnPeopleView:"See a simple list of who is sleeping where",
+  btnMealsView:"Plan meals — see how many people are eating each day",
+  btnShareView:"Save a read-only file to text or email the family",
+  btnClearSeating:"Take everyone out of their beds (keeps the guest list)",
+  btnTogglePanel:"Show or hide the guests & rooms panel",
+  btnAddGuest:"Add this guest to the list",
+  addType:"Is this one person, a couple, or a whole family?",
+  btnExpandAll:"Open every guest card",
+  btnCollapseAll:"Collapse every guest card to one line",
+  btnResetGuests:"Remove all guests from this house",
+  tabGuests:"Add and manage the people staying",
+  tabLayout:"Set up the rooms and beds in this house",
+  btnAddRoom:"Add a new room",
+  btnAddCommon:"Add a common area (couch, air mattress, tent…)",
+  btnModeSimple:"Switch between a simple view and the full feature set"
+};
+function applyUiTips(){ Object.entries(UI_TIPS).forEach(([id,t])=>{ const el=document.getElementById(id); if(el && !el.title && !el.hasAttribute("data-tip")) el.setAttribute("data-tip",t); }); }
+
+let _toastTimer=null;
+function flash(msg,opts){
+  const t=document.getElementById("toast"); if(!t) return;
+  t.textContent=msg;
+  t.classList.toggle("warn", !(opts&&opts.ok));
+  t.classList.add("show");
+  if(_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>t.classList.remove("show"), (opts&&opts.ms)||2600);
+}
+
+/* ================================================================ GUESTS */
+/* ---------- bulk import: paste a list of guests ---------- */
+function parseLooseDate(s, fbYear){
+  s=(s||"").trim(); if(!s) return null;
+  let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if(m){ return `${m[1]}-${String(+m[2]).padStart(2,"0")}-${String(+m[3]).padStart(2,"0")}`; }
+  m=s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
+  if(m){ const y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):fbYear; return `${y}-${String(+m[1]).padStart(2,"0")}-${String(+m[2]).padStart(2,"0")}`; }
+  return null;
+}
+function parseGuestList(text){
+  const v=view();
+  const defNights=Math.min(2,Math.max(1,v.nights||2));
+  const defFrom=v.start, defTo=isoAddDays(v.start, defNights);
+  const fbYear=parseInt((v.start||isoToday()).slice(0,4),10);
+  const out=[];
+  (text||"").split(/\r?\n/).forEach(line=>{
+    const raw=line.trim(); if(!raw) return;
+    const parts=raw.split(/\t|,|\s{2,}/).map(s=>s.trim()).filter(Boolean);
+    const name=parts[0]||""; if(!name) return;
+    const ds=[]; for(let i=1;i<parts.length;i++){ const dd=parseLooseDate(parts[i],fbYear); if(dd) ds.push(dd); }
+    let ci=defFrom, co=defTo;
+    if(ds.length>=2){ ci=ds[0]; co=ds[1]; if(co<=ci) co=isoAddDays(ci,1); }
+    else if(ds.length===1){ ci=ds[0]; co=isoAddDays(ci,defNights); }
+    out.push({name,ci,co});
+  });
+  return out;
+}
+function importGuestList(){
+  const ta=document.getElementById("pasteArea");
+  const list=parseGuestList(ta.value);
+  if(!list.length){ flash("Nothing to add \u2014 put one guest name per line."); return; }
+  list.forEach(g=>{
+    const m={id:uid("p_"),name:g.name}; const ptId=uid("pt_");
+    parties().push({id:ptId,name:g.name,type:"individual",color:PARTY_COLORS[parties().length%PARTY_COLORS.length],members:[m],checkIn:g.ci,checkOut:g.co,pref:"",roomGroup:"",arrTime:"afternoon",depTime:"morning",email:"",phone:""});
+  });
+  const n=list.length;
+  ta.value=""; document.getElementById("pasteBox").style.display="none";
+  fitToStays();
+  renderAddForm(); renderParties(); renderGrid(); renderStatus(); refreshAux(); save();
+  flash(`Added ${n} guest${n>1?"s":""}. Drag each onto a bed, then drag the bar edges to set their days.`,{ok:true});
+}
+function addGuest(){
+  const type=document.getElementById("addType").value;
+  const ci=document.getElementById("addIn").value, co=document.getElementById("addOut").value;
+  if(!ci||!co){ flash("Set both check-in and check-out."); return; }
+  if(co<=ci){ flash("Check-out must be after check-in."); return; }
+  let name="", members=[];
+  if(type==="individual"){ name=document.getElementById("addName").value.trim(); if(!name){flash("Enter a name.");return;} members=[{id:uid("p_"),name}]; }
+  else if(type==="couple"){ const vals=[...document.querySelectorAll("#addMembers .addmem")].map(i=>i.value.trim()).filter(Boolean);
+    if(vals.length<2){flash("Enter both names.");return;} members=vals.slice(0,2).map(n=>({id:uid("p_"),name:n})); name=`${members[0].name} & ${members[1].name}`; }
+  else { name=document.getElementById("addName").value.trim()||"Family";
+    const vals=[...document.querySelectorAll("#addMembers .addmem")].map(i=>i.value.trim()).filter(Boolean);
+    if(!vals.length){flash("Add at least one family member.");return;} members=vals.map(n=>({id:uid("p_"),name:n})); }
+  const color=PARTY_COLORS[parties().length%PARTY_COLORS.length];
+  const newId=uid("pt_");
+  parties().push({id:newId,name,type,color,members,checkIn:ci,checkOut:co,pref:"",roomGroup:"",arrTime:"afternoon",depTime:"morning",email:"",phone:""});
+  expandedParties.add(newId);
+  // reset form
+  document.getElementById("addName").value=""; addMemberCount=2;
+  fitToStays();
+  renderAddForm(); renderParties(); renderGrid(); renderStatus(); refreshAux(); save();
+}
+function delParty(partyId){
+  const pt=parties().find(x=>x.id===partyId); if(!pt) return;
+  uiConfirm(`Delete ${pt.name} and their bed assignments?`,{danger:true,okText:"Delete",title:"Delete guest"}).then(ok=>{ if(!ok) return; delPartyConfirmed(partyId); });
+}
+function delPartyConfirmed(partyId){
+  const pt=parties().find(x=>x.id===partyId); if(!pt) return;
+  (pt.members||[]).forEach(m=>delete seats()[m.id]);
+  DB.parties[HID()]=parties().filter(x=>x.id!==partyId);
+  if(armed&&armed.kind==="party"&&armed.id===partyId) armed=null;
+  renderParties(); renderGrid(); renderStatus(); refreshAux(); save();
+}
+function setPartyName(id,v){ const pt=parties().find(x=>x.id===id); if(pt){pt.name=v; renderGrid(); debounceSave();} }
+function setPartyPref(id,v){ const pt=parties().find(x=>x.id===id); if(pt){pt.pref=v; debounceSave();} }
+function setPartyRoomGroup(id,v){ const pt=parties().find(x=>x.id===id); if(pt){pt.roomGroup=v; debounceSave();} }
+function prefOptions(cur){
+  let o=`<option value="" ${cur===""?"selected":""}>(any bed)</option>`;
+  o+=`<optgroup label="A room">`;
+  house().rooms.forEach(r=>{ const v="room:"+r.id; o+=`<option value="${v}" ${cur===v?"selected":""}>${esc(r.name)}</option>`; });
+  o+=`</optgroup><optgroup label="A specific bed">`;
+  house().rooms.forEach(r=> r.beds.forEach(b=>{ const v="bed:"+b.id; o+=`<option value="${v}" ${cur===v?"selected":""}>${esc(r.name)} / ${esc(b.label)}</option>`; }));
+  o+=`</optgroup>`;
+  return o;
+}
+function dpOptions(cur){ return DAYPARTS.map(d=>`<option value="${d.v}" ${d.v===cur?"selected":""}>${d.label}</option>`).join(""); }
+function setPartyTime(id,which,v){ const pt=parties().find(x=>x.id===id); if(!pt) return; pt[which]=v; if(viewMode==="meals") renderMeals(); renderGrid(); debounceSave(); }
+function setMemberTime(mid,which,v){ for(const pt of parties()){ const m=(pt.members||[]).find(x=>x.id===mid); if(m){ m[which]=v; if(viewMode==="meals") renderMeals(); debounceSave(); return; } } }
+function setPartyContact(id,which,v){ const pt=parties().find(x=>x.id===id); if(pt){ pt[which]=v; debounceSave(); } }
+function setMemberDiet(mid,v){ for(const pt of parties()){ const m=(pt.members||[]).find(x=>x.id===mid); if(m){ m.diet=v; if(viewMode==="meals") renderMeals(); debounceSave(); return; } } }
+function setPartyDate(id,which,v){ const pt=parties().find(x=>x.id===id); if(!pt) return; pt[which]=v; renderParties(); renderGrid(); renderStatus(); refreshAux(); debounceSave(); }
+function setMemberName(mid,v){ for(const pt of parties()){ const m=(pt.members||[]).find(x=>x.id===mid); if(m){m.name=v; renderGrid(); debounceSave(); return;} } }
+function addMember(partyId){ const pt=parties().find(x=>x.id===partyId); if(!pt) return; pt.members.push({id:uid("p_"),name:"New member"}); renderParties(); renderGrid(); refreshAux(); debounceSave(); }
+function delMember(mid){ for(const pt of parties()){ const i=(pt.members||[]).findIndex(x=>x.id===mid); if(i>=0){ pt.members.splice(i,1); delete seats()[mid]; renderParties(); renderGrid(); renderStatus(); refreshAux(); debounceSave(); return; } } }
+function armPerson(pid){ armed=(armed&&armed.kind==="person"&&armed.id===pid)?null:{kind:"person",id:pid}; if(armed) closePanelMobile(); renderParties(); renderStatus(); }
+function armParty(partyId){ armed=(armed&&armed.kind==="party"&&armed.id===partyId)?null:{kind:"party",id:partyId}; if(armed) closePanelMobile(); renderParties(); renderStatus(); }
+
+/* ---------- view fit ---------- */
+function fitToStays(){
+  const pts=parties().filter(p=>p.checkIn&&p.checkOut);
+  if(!pts.length) return;
+  let minIn=pts[0].checkIn, maxOut=pts[0].checkOut;
+  pts.forEach(p=>{ if(p.checkIn<minIn)minIn=p.checkIn; if(p.checkOut>maxOut)maxOut=p.checkOut; });
+  view().start=minIn; view().nights=Math.max(1,daysBetween(minIn,maxOut));
+}
+
+/* ================================================================ HOUSES / LAYOUT */
+function switchHouse(id){ DB.activeHouseId=id; armed=null; renderAll(); save(); }
+function newHouse(){
+  uiPrompt("Name this house:", "New House", {title:"New house", okText:"Create", placeholder:"e.g. Lake Cabin"}).then(name=>{
+    if(name===null) return; name=(name||"").trim(); if(!name) return;
+    const h={id:uid("h_"),name,rooms:[{id:uid("r_"),name:"Room 1",notes:"",floor:"",beds:[{id:uid("b_"),label:"Bed 1",cap:2,notes:"",type:""}]}]};
+    DB.houses.push(h); DB.parties[h.id]=[]; DB.seats[h.id]={}; DB.view[h.id]={start:isoToday(),nights:7}; DB.houseBlocks[h.id]=[];
+    DB.activeHouseId=h.id; editorOpen=true; renderAll(); save();
+    flash(`Created "${name}".`,{ok:true});
+  });
+}
+function renameHouse(){ const h=house();
+  uiPrompt("Rename house:", h.name, {title:"Rename house", okText:"Save"}).then(n=>{ if(n===null) return; n=(n||"").trim(); if(!n) return; h.name=n; renderAll(); save(); });
+}
+function duplicateHouse(){ const src=house(); const copy=JSON.parse(JSON.stringify(src)); copy.id=uid("h_"); copy.name=src.name+" (copy)";
+  copy.rooms.forEach(r=>{r.id=uid("r_"); r.beds.forEach(b=>b.id=uid("b_"));});
+  DB.houses.push(copy); DB.parties[copy.id]=[]; DB.seats[copy.id]={}; DB.view[copy.id]={start:isoToday(),nights:7}; DB.houseBlocks[copy.id]=[];
+  DB.activeHouseId=copy.id; renderAll(); save(); }
+function deleteHouse(){ if(DB.houses.length<=1){ uiConfirm("You need to keep at least one house.",{okText:"OK",title:"Can\u2019t delete"}); return; }
+  const h=house(); uiConfirm(`Delete "${h.name}", its guests and plan? Export a backup first if unsure.`,{danger:true,okText:"Delete house",title:"Delete house"}).then(ok=>{ if(!ok) return; deleteHouseConfirmed(); }); }
+function deleteHouseConfirmed(){ const h=house();
+  DB.houses=DB.houses.filter(x=>x.id!==h.id); delete DB.parties[h.id]; delete DB.seats[h.id]; delete DB.view[h.id]; if(DB.dayNotes) delete DB.dayNotes[h.id]; if(DB.houseBlocks) delete DB.houseBlocks[h.id];
+  DB.activeHouseId=DB.houses[0].id; renderAll(); save(); }
+
+function addRoom(){ house().rooms.push({id:uid("r_"),name:"New Room",notes:"",floor:"",beds:[{id:uid("b_"),label:"Bed",cap:2,notes:"",type:""}]}); renderEditor(); renderGrid(); debounceSave(); }
+function addCommonArea(){ house().rooms.push({id:uid("r_"),name:"Common Area",notes:"Couches, air mattresses, tents, etc.",floor:"",beds:[{id:uid("b_"),label:"Couch",cap:1,notes:"",type:"couch",p2:true}]}); renderEditor(); renderGrid(); debounceSave(); flash("Added a Common Area \u2014 add a couch, air mattress, or tent and set each one's type."); }
+function delRoom(roomId){ const r=house().rooms.find(x=>x.id===roomId); if(!r) return; uiConfirm(`Delete room "${r.name}" and its beds?`,{danger:true,okText:"Delete room",title:"Delete room"}).then(ok=>{ if(!ok) return; delRoomConfirmed(roomId); }); }
+function delRoomConfirmed(roomId){ const r=house().rooms.find(x=>x.id===roomId); if(!r) return;
+  r.beds.forEach(b=>pruneBed(b.id)); house().rooms=house().rooms.filter(x=>x.id!==roomId); renderEditor(); renderGrid(); renderParties(); debounceSave(); }
+function addBed(roomId){ const r=house().rooms.find(x=>x.id===roomId); if(!r) return; r.beds.push({id:uid("b_"),label:"Bed",cap:1,notes:"",p2:false}); renderEditor(); renderGrid(); debounceSave(); }
+function delBed(bedId){ uiConfirm("Delete this bed? Anyone in it will be taken out of it.",{danger:true,okText:"Delete bed",title:"Delete bed"}).then(ok=>{ if(!ok) return; house().rooms.forEach(r=>r.beds=r.beds.filter(b=>b.id!==bedId)); pruneBed(bedId); renderEditor(); renderGrid(); renderParties(); debounceSave(); }); }
+function setRoomName(id,v){ const r=house().rooms.find(x=>x.id===id); if(r){r.name=v; renderGrid(); debounceSave();} }
+function setRoomFloor(id,v){ const r=house().rooms.find(x=>x.id===id); if(r){r.floor=v; renderGrid(); debounceSave();} }
+// ---- drag-to-reorder rooms & beds on the board ----
+function moveBedRel(bedId, targetBedId, where){
+  if(bedId===targetBedId) return;
+  const rooms=house().rooms;
+  let sr=null,si=-1; for(const r of rooms){ const k=r.beds.findIndex(b=>b.id===bedId); if(k>=0){sr=r;si=k;break;} }
+  let tr=null; for(const r of rooms){ if(r.beds.some(b=>b.id===targetBedId)){ tr=r; break; } }
+  if(!sr||!tr) return;
+  const [bed]=sr.beds.splice(si,1);
+  let ti=tr.beds.findIndex(b=>b.id===targetBedId); if(ti<0) ti=tr.beds.length;
+  if(where==="after") ti+=1;
+  tr.beds.splice(ti,0,bed);
+  renderEditor(); renderGrid(); debounceSave();
+  flash(sr===tr?"Beds reordered.":`Moved to ${tr.name}.`,{ok:true});
+}
+function moveRoomRel(roomId, targetBedId, where){
+  const rooms=house().rooms;
+  const si=rooms.findIndex(r=>r.id===roomId); if(si<0) return;
+  let targetRoomId=null; for(const r of rooms){ if(r.beds.some(b=>b.id===targetBedId)){ targetRoomId=r.id; break; } }
+  if(!targetRoomId || targetRoomId===roomId) return;
+  const [room]=rooms.splice(si,1);
+  let ti=rooms.findIndex(r=>r.id===targetRoomId); if(ti<0) ti=rooms.length;
+  if(where==="after") ti+=1;
+  rooms.splice(ti,0,room);
+  renderEditor(); renderGrid(); debounceSave();
+  flash("Rooms reordered.",{ok:true});
+}
+function clearReorderIndicators(){ document.querySelectorAll(".reorder-before,.reorder-after").forEach(el=>el.classList.remove("reorder-before","reorder-after")); }
+function setRoomNotes(id,v){ const r=house().rooms.find(x=>x.id===id); if(r){r.notes=v; renderGrid(); debounceSave();} }
+function setBedLabel(id,v){ const b=findBed(id); if(b){b.label=v; renderGrid(); renderParties(); debounceSave();} }
+function setBedNotes(id,v){ const b=findBed(id); if(b){b.notes=v; renderGrid(); debounceSave();} }
+function setBedCap(id,v){ const b=findBed(id); if(!b) return; let n=parseInt(v,10); if(isNaN(n)||n<1)n=1; if(n>8)n=8; b.cap=n; renderEditor(); renderGrid(); debounceSave(); }
+function setBedP2(id,checked){ const b=findBed(id); if(b){ b.p2=!!checked; renderGrid(); debounceSave(); } }
+function setBedType(id,v){ const b=findBed(id); if(b){ b.type=v||""; renderEditor(); renderGrid(); debounceSave(); } }
+function pruneBed(bedId){ const sm=seats(); Object.keys(sm).forEach(pid=>{ const v=sm[pid];
+  if(typeof v==="string"){ if(v===bedId) delete sm[pid]; }
+  else if(Array.isArray(v)){ const left=v.filter(s=>s.bed!==bedId); if(left.length) sm[pid]=left; else delete sm[pid]; }
+}); }
+
+/* ================================================================ IMPORT / EXPORT */
+function download(fn,text,mime){ const b=new Blob([text],{type:mime}); const u=URL.createObjectURL(b);
+  const a=document.createElement("a"); a.href=u; a.download=fn; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(()=>URL.revokeObjectURL(u),1000); }
+function stamp(){ const d=new Date(); return `${toISO(d)}_${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}`; }
+function slug(s){ return (s||"house").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"house"; }
+
+function exportAll(){ download(`bed-planner_${stamp()}.json`,JSON.stringify({...DB,exportedAt:new Date().toISOString()},null,2),"application/json"); }
+function importAll(file){ const r=new FileReader();
+  r.onload=()=>{ try{ const p=JSON.parse(r.result);
+    if(!p||!p.houses||!p.houses.length){ uiConfirm("That file does not look like a Bed Planner export.",{okText:"OK",title:"Couldn\u2019t import"}); return; }
+    uiConfirm("Replace everything currently loaded with this file? Export a backup first if unsure.",{danger:true,okText:"Replace",title:"Import data"}).then(ok=>{ if(!ok) return;
+      DB = p.version===3 ? normalize(p) : migrateOld(p); armed=null; splitSel=null; renderAll(); save(); });
+  }catch(e){ uiConfirm("Could not read that file \u2014 it isn\u2019t valid JSON.",{okText:"OK",title:"Couldn\u2019t import"}); } };
+  r.readAsText(file); }
+function migrateOld(p){ // best-effort from older formats: keep layout, convert any roster names to individuals
+  const out=normalize({version:3,houses:p.houses,activeHouseId:p.activeHouseId,parties:{},seats:{},view:{}});
+  const roster=Array.isArray(p.roster)?p.roster:[];
+  const v=out.view[out.activeHouseId];
+  out.parties[out.activeHouseId]=roster.map((n,i)=>({id:uid("pt_"),name:n,type:"individual",color:PARTY_COLORS[i%PARTY_COLORS.length],
+    members:[{id:uid("p_"),name:n}],checkIn:v.start,checkOut:isoAddDays(v.start,Math.max(1,v.nights))}));
+  uiConfirm("Imported an older file. The layout was kept and any names became individual guests \u2014 please set their dates and place them in beds.",{okText:"Got it",title:"Imported"});
+  return out;
+}
+function exportLayout(){ const h=house(); download(`layout_${slug(h.name)}.json`,
+  JSON.stringify({type:"bed-planner-layout",version:3,house:{name:h.name,rooms:h.rooms}},null,2),"application/json"); }
+function importLayout(file){ const r=new FileReader();
+  r.onload=()=>{ try{ const p=JSON.parse(r.result); const src=p.house?p.house:p;
+    if(!src||!Array.isArray(src.rooms)){ uiConfirm("That file does not contain a layout.",{okText:"OK",title:"Couldn\u2019t import"}); return; }
+    const h={id:uid("h_"),name:src.name||"Imported House",rooms:src.rooms.map(r=>({id:uid("r_"),name:r.name||"Room",notes:r.notes||"",
+      beds:(r.beds||[]).map(b=>({id:uid("b_"),label:b.label||"Bed",cap:Math.max(1,Math.min(8,parseInt(b.cap,10)||1)),notes:b.notes||"",p2:!!b.p2}))}))};
+    DB.houses.push(h); DB.parties[h.id]=[]; DB.seats[h.id]={}; DB.view[h.id]={start:isoToday(),nights:7};
+    DB.activeHouseId=h.id; editorOpen=false; renderAll(); save();
+  }catch(e){ uiConfirm("Could not read that layout \u2014 it isn\u2019t valid JSON.",{okText:"OK",title:"Couldn\u2019t import"}); } };
+  r.readAsText(file); }
+function exportCsv(){ const h=house(); const rows=[["House","Party","Person","Type","Room","Bed","Check-in","Check-out","Nights","Bed notes","Room notes"]];
+  const bedRoom=bed=>{ for(const r of h.rooms){ if(r.beds.some(b=>b.id===bed.id)) return {room:r.name,rnotes:r.notes||""}; } return {room:"",rnotes:""}; };
+  people().forEach(p=>{
+    if(!p.segs.length){ rows.push([h.name,p.partyName,p.name,p.type,"","(no bed)",p.ci||"",p.co||"",(p.ci&&p.co)?Math.max(1,daysBetween(p.ci,p.co)):"","",""]); return; }
+    p.segs.forEach(s=>{ const bed=findBed(s.bed); const rr=bed?bedRoom(bed):{room:"",rnotes:""};
+      rows.push([h.name,p.partyName,p.name,p.type,rr.room,bed?bed.label:"(deleted bed)",s.from,s.to,Math.max(1,daysBetween(s.from,s.to)),bed?bed.notes||"":"",rr.rnotes]); });
+  });
+  download(`plan_${slug(h.name)}_${stamp()}.csv`, rows.map(r=>r.map(csvField).join(",")).join("\n"), "text/csv"); }
+
+/* ---------- resets ---------- */
+function clearSeating(){ uiConfirm("Take everyone out of their beds? Guests and their dates are kept.",{danger:true,okText:"Clear beds",title:"Clear all beds"}).then(ok=>{ if(!ok) return; DB.seats[HID()]={}; splitSel=null; armed=null; afterSeatChange(); }); }
+function resetGuests(){ uiConfirm("Remove ALL guests for this house? This clears their bed assignments too.",{danger:true,okText:"Remove guests",title:"Reset guests"}).then(ok=>{ if(!ok) return; DB.parties[HID()]=[]; DB.seats[HID()]={}; armed=null; splitSel=null; renderParties(); renderGrid(); renderStatus(); refreshAux(); save(); }); }
+function resetAll(){ uiConfirm("Reset EVERYTHING back to a fresh Cape House? Export a backup first if unsure.",{danger:true,okText:"Reset everything",title:"Start over"}).then(ok=>{ if(!ok) return; DB=freshDB(); armed=null; splitSel=null; editorOpen=false; renderAll(); save(); }); }
+
+/* ================================================================ ISSUES + PER-PERSON VIEW */
+let issuesCollapsed=false;
+function computeIssues(){
+  const issues={unseated:[],badDates:[],overCap:[],gaps:[],blocks:[]};
+  parties().forEach(pt=>{
+    const bad = !pt.checkIn || !pt.checkOut || pt.checkOut<=pt.checkIn;
+    (pt.members||[]).forEach(m=>{
+      const segs=segsOf(m.id);
+      if(bad){ issues.badDates.push({name:m.name, party:pt.name}); return; }
+      if(segs.length===0){ issues.unseated.push({name:m.name, party:pt.name}); return; }
+      const uncovered=datesInWindow(pt.checkIn,pt.checkOut).filter(d=>!segs.some(s=>s.from<=d&&d<s.to));
+      if(uncovered.length) issues.gaps.push({name:m.name, party:pt.name, from:uncovered[0], to:isoAddDays(uncovered[uncovered.length-1],1), nights:uncovered.length});
+    });
+  });
+  bedsFlat().forEach(b=>{
+    const lanes=computeLanes(seatedInBed(b.id));
+    if(lanes.length>b.cap){
+      const dates=viewDates(); let worst=0, worstDate="";
+      dates.forEach(d=>{ let c=0; seatedInBed(b.id).forEach(p=>{ if(p.ci&&p.co&&p.ci<=d&&d<p.co) c++; }); if(c>worst){worst=c;worstDate=d;} });
+      issues.overCap.push({bedId:b.id, bed:`${b.room} / ${b.label}`, cap:b.cap, peak:worst, date:worstDate});
+    }
+  });
+  houseBlocks().filter(bk=>bk.from&&bk.to).forEach(bk=>{
+    let cnt=0; parties().forEach(pt=>{ if(pt.checkIn&&pt.checkOut && pt.checkIn<bk.to && bk.from<pt.checkOut) cnt+=(pt.members||[]).length; });
+    if(cnt>0) issues.blocks.push({name:bk.name, from:bk.from, to:bk.to, count:cnt});
+  });
+  return issues;
+}
+function renderIssues(){
+  const bar=document.getElementById("issuesBar"); const is=computeIssues();
+  const n=is.unseated.length+is.badDates.length+is.overCap.length+is.gaps.length+is.blocks.length;
+  if(n===0){ bar.innerHTML=`<div class="box ok"><div class="hd">No issues — everyone has a bed and nothing is over capacity.</div></div>`; return; }
+  const items=[];
+  if(is.unseated.length) items.push(`<li><b>${is.unseated.length} without a bed:</b> ${is.unseated.map(u=>esc(u.name)).join(", ")}</li>`);
+  if(is.badDates.length) items.push(`<li><b>${is.badDates.length} missing/invalid dates:</b> ${is.badDates.map(u=>esc(u.name)).join(", ")}</li>`);
+  is.gaps.forEach(g=> items.push(`<li><b>No bed for part of the stay:</b> ${esc(g.name)} has ${g.nights} night${g.nights>1?"s":""} unassigned (${esc(fmtMD(g.from))}\u2013${esc(fmtMD(g.to))})</li>`));
+  is.overCap.forEach(o=> items.push(`<li><b>Double-booked:</b> ${esc(o.bed)} sleeps ${o.cap} but has ${o.peak}${o.date?` on ${esc(fmtMD(o.date))}`:""} <button class="mini fixbtn" data-fixbed="${o.bedId}">Fix\u2026</button></li>`));
+  is.blocks.forEach(bk=> items.push(`<li><b>Whole-house hold:</b> ${bk.count} guest${bk.count>1?"s are":" is"} booked during ${esc(bk.name)}\u2019s hold (${esc(fmtMD(bk.from))}\u2013${esc(fmtMD(bk.to))})</li>`));
+  bar.innerHTML=`<div class="box bad"><div class="hd" data-issues-toggle>${n} issue${n>1?"s":""} to resolve <span class="toggle">show / hide</span></div><ul ${issuesCollapsed?'style="display:none"':''}>${items.join("")}</ul></div>`;
+}
+function renderPeople(){
+  const pv=document.getElementById("peopleView"); const rows=[];
+  parties().forEach((pt,pi)=>{
+    const color=pt.color||PARTY_COLORS[pi%PARTY_COLORS.length];
+    rows.push(`<tr class="party-head"><td class="dot"><span class="cdot" style="background:${color}"></span></td><td colspan="4">${esc(pt.name)} &middot; ${esc(pt.checkIn||"?")} &rarr; ${esc(pt.checkOut||"?")}</td></tr>`);
+    (pt.members||[]).forEach(m=>{
+      const segs=segsOf(m.id);
+      const totalNights=(pt.checkIn&&pt.checkOut)?Math.max(1,daysBetween(pt.checkIn,pt.checkOut)):"";
+      if(segs.length===0){
+        rows.push(`<tr><td class="dot"></td><td>${esc(m.name)}</td>
+          <td class="unseated">no bed</td>
+          <td>${esc(pt.checkIn||"")} &rarr; ${esc(pt.checkOut||"")}</td>
+          <td>${totalNights}${totalNights?" night"+(totalNights>1?"s":""):""}</td></tr>`);
+      } else {
+        segs.forEach((s,si)=>{
+          const bed=findBed(s.bed); let room=""; if(bed){ for(const r of house().rooms){ if(r.beds.some(b=>b.id===bed.id)) room=r.name; } }
+          const nn=Math.max(1,daysBetween(s.from,s.to));
+          rows.push(`<tr><td class="dot"></td><td>${si===0?esc(m.name):`<span class="contd">\u21B3 then</span>`}</td>
+            <td class="seated">${bed?esc(room+" / "+bed.label):"(deleted bed)"}</td>
+            <td>${esc(s.from)} &rarr; ${esc(s.to)}</td>
+            <td>${nn} night${nn>1?"s":""}</td></tr>`);
+        });
+      }
+    });
+  });
+  pv.innerHTML = parties().length
+    ? `<table><thead><tr><th></th><th>Person</th><th>Room / Bed</th><th>Stay</th><th>Nights</th></tr></thead><tbody>${rows.join("")}</tbody></table>`
+    : `<div class="hint">No guests yet.</div>`;
+}
+
+/* ================================================================ AUTO-SUGGEST
+ * Priority order:
+ *   1. Honor each guest's preferred bed/room when it fits their whole stay
+ *   2. Keep parties that share a "room group" together in ONE room
+ *   3. Keep couples in the same bed; keep families in the same room
+ *   4. Continuity: every person gets ONE bed for their entire stay (no moves)
+ *   5. Minimize turnovers: prefer empty beds so fewer beds need strip & remake
+ * Only fills guests who don't already have a bed; manual placements are kept.
+ */
+function prefOf(pt){
+  const p=pt.pref||""; if(p.startsWith("bed:")) return {bedId:p.slice(4), roomId:bedRoomId(p.slice(4))};
+  if(p.startsWith("room:")) return {bedId:null, roomId:p.slice(5)}; return {bedId:null, roomId:null};
+}
+function bedRoomId(bedId){ for(const r of house().rooms){ if(r.beds.some(b=>b.id===bedId)) return r.id; } return null; }
+function groupKey(pt){ return (pt.roomGroup||"").trim().toLowerCase(); }
+
+function autoSuggest(){
+  const todo = parties().filter(pt=>(pt.members||[]).some(m=>!seats()[m.id]) && pt.checkIn && pt.checkOut && pt.checkOut>pt.checkIn);
+  if(!todo.length){ flash("Nothing to suggest — everyone with valid dates already has a bed."); return; }
+
+  let placed=0, failed=[], split=[];
+  const handled=new Set();
+
+  // 1) room groups first: parties sharing a label get co-located in one room
+  const groups={};
+  todo.forEach(pt=>{ const g=groupKey(pt); if(g){ (groups[g]=groups[g]||[]).push(pt); } });
+  Object.values(groups).forEach(grp=>{ if(grp.length>=2){
+    grp.forEach(pt=>handled.add(pt.id));
+    const r=seatGroup(grp); placed+=r.placed; failed.push(...r.failed); split.push(...r.split);
+  }});
+
+  // 2) everyone else, most-constrained first
+  const prefRank=pt=>{ const p=pt.pref||""; return p.startsWith("bed:")?0 : p.startsWith("room:")?1 : 2; };
+  const typeRank=t=> t==="family"?0 : t==="couple"?1 : 2;
+  const rest=todo.filter(pt=>!handled.has(pt.id)).sort((a,b)=>
+    prefRank(a)!==prefRank(b) ? prefRank(a)-prefRank(b)
+    : typeRank(a.type)!==typeRank(b.type) ? typeRank(a.type)-typeRank(b.type)
+    : (b.members||[]).length-(a.members||[]).length);
+  rest.forEach(pt=>{ const r=seatParty(pt); placed+=r.placed; failed.push(...r.failed); if(r.split) split.push(pt.name); });
+
+  afterSeatChange();
+  const notes=[];
+  if(split.length) notes.push(`couldn't keep ${split.join(", ")} in one bed`);
+  if(failed.length) notes.push(`no room for ${failed.join(", ")}`);
+  flash(notes.length ? `Placed ${placed}; ${notes.join("; ")}.` : `Placed ${placed} guest${placed>1?"s":""} in beds — each in one bed for their whole stay. Tweak by dragging.`);
+}
+
+// Seat one party on its own (couple->shared bed, family->one room, individual->bed)
+function seatParty(pt){
+  const res={placed:0,failed:[],split:false};
+  const members=(pt.members||[]).filter(m=>!seats()[m.id]); if(!members.length) return res;
+  const ci=pt.checkIn, co=pt.checkOut, pref=prefOf(pt);
+  if(pt.type==="couple"){
+    const bed=pickBed(ci,co,2,pref.bedId,pref.roomId);
+    if(bed){ members.slice(0,2).forEach(m=>{seats()[m.id]=bed.id;res.placed++;});
+      members.slice(2).forEach(m=>{ if(seatOne(m,ci,co,pref)) res.placed++; else res.failed.push(m.name); }); }
+    else { members.forEach(m=>{ if(seatOne(m,ci,co,pref)) res.placed++; else res.failed.push(m.name); }); if(members.length>=2) res.split=true; }
+  } else if(pt.type==="family"){
+    const room=pickRoom(ci,co,members.length,pref.roomId);
+    if(room){ let q=[...members];
+      for(const b of [...room.beds].sort((a,b)=>(a.p2?1:0)-(b.p2?1:0))){ let free=bedFreeForWindow(b.id,ci,co,null); while(free>0&&q.length){ seats()[q.shift().id]=b.id; free--; res.placed++; } }
+      q.forEach(m=>{ if(seatOne(m,ci,co,pref)) res.placed++; else res.failed.push(m.name); }); }
+    else members.forEach(m=>{ if(seatOne(m,ci,co,pref)) res.placed++; else res.failed.push(m.name); });
+  } else members.forEach(m=>{ if(seatOne(m,ci,co,pref)) res.placed++; else res.failed.push(m.name); });
+  return res;
+}
+
+// Seat a set of parties that agreed to share a room: pick ONE room for all of
+// them, then place each (couples still get their own shared bed within it).
+function seatGroup(grp){
+  const res={placed:0,failed:[],split:[]};
+  const valid=grp.filter(pt=>pt.checkIn&&pt.checkOut&&pt.checkOut>pt.checkIn);
+  if(!valid.length) return res;
+  let ci=null,co=null; valid.forEach(pt=>{ if(ci===null||pt.checkIn<ci)ci=pt.checkIn; if(co===null||pt.checkOut>co)co=pt.checkOut; });
+  // build placement units; a couple is one unit that must share a bed
+  const units=[];
+  valid.forEach(pt=>{ const mem=pt.members.filter(m=>!seats()[m.id]);
+    if(pt.type==="couple"&&mem.length>=2){ units.push({size:2,ids:[mem[0].id,mem[1].id],names:[mem[0].name,mem[1].name],ci:pt.checkIn,co:pt.checkOut,pt});
+      mem.slice(2).forEach(m=>units.push({size:1,ids:[m.id],names:[m.name],ci:pt.checkIn,co:pt.checkOut,pt})); }
+    else mem.forEach(m=>units.push({size:1,ids:[m.id],names:[m.name],ci:pt.checkIn,co:pt.checkOut,pt})); });
+  const total=units.reduce((s,u)=>s+u.size,0); if(!total) return res;
+  let prefRoom=null; valid.forEach(pt=>{ const p=prefOf(pt); if(p.roomId&&!prefRoom) prefRoom=p.roomId; });
+  const room=pickRoom(ci,co,total,prefRoom);
+  if(!room){ // group doesn't fit one room — fall back to seating each party normally
+    valid.forEach(pt=>{ const r=seatParty(pt); res.placed+=r.placed; res.failed.push(...r.failed); if(r.split) res.split.push(pt.name); });
+    return res;
+  }
+  units.sort((a,b)=>b.size-a.size); // couples first
+  units.forEach(u=>{
+    let bed=pickBed(u.ci,u.co,u.size,null,null,room.id);   // try inside the chosen room
+    if(!bed) bed=pickBed(u.ci,u.co,u.size,null,null,null); // else anywhere (overflow)
+    if(bed){ u.ids.forEach(id=>seats()[id]=bed.id); res.placed+=u.size; }
+    else { res.failed.push(...u.names); if(u.size>=2) res.split.push(u.pt.name); }
+  });
+  return res;
+}
+
+function seatOne(m,ci,co,pref){ const b=pickBed(ci,co,1,pref.bedId,pref.roomId); if(b){ seats()[m.id]=b.id; return true; } return false; }
+
+// Choose a single bed that fits `need` people for the WHOLE window, scored by:
+// preference match, fewest turnovers (prefer empty beds), then best-fit capacity.
+// restrictRoomId (optional) limits the search to one room.
+function pickBed(ci,co,need,prefBedId,prefRoomId,restrictRoomId){
+  let best=null,bestScore=-Infinity;
+  bedsFlat().forEach(b=>{
+    if(restrictRoomId && b.roomId!==restrictRoomId) return;
+    if(b.cap<need) return;
+    if(bedFreeForWindow(b.id,ci,co,null)<need) return;
+    let score=0;
+    if(prefBedId && b.id===prefBedId) score+=1000;          // exact preferred bed
+    if(prefRoomId && b.roomId===prefRoomId) score+=300;     // in preferred room
+    if(b.p2 && b.id!==prefBedId) score-=10000;              // overflow bed: only when nothing else fits (unless explicitly preferred)
+    score -= seatedInBed(b.id).length*50;                   // prefer empty beds -> fewer turnovers
+    score -= b.cap*5;                                        // best-fit: keep larger beds free for groups
+    if(score>bestScore){bestScore=score;best=b;}
+  });
+  return best;
+}
+// Choose a room whose beds collectively fit `size` for the window; prefer the
+// preferred room, then snug fit, then rooms that are emptiest (fewer turnovers).
+function pickRoom(ci,co,size,prefRoomId){
+  let best=null,bestScore=-Infinity;
+  house().rooms.forEach((r,ri)=>{
+    let free=0,existing=0;
+    r.beds.forEach(b=>{ free+=Math.max(0,bedFreeForWindow(b.id,ci,co,null)); existing+=seatedInBed(b.id).length; });
+    if(free<size) return;
+    let score=0;
+    if(prefRoomId && r.id===prefRoomId) score+=1000;
+    score -= (free-size)*10;   // snug fit
+    score -= existing*30;      // emptier room -> fewer turnovers / less disruption
+    if(score>bestScore){bestScore=score;best=r;}
+  });
+  return best;
+}
+
+/* ================================================================ READ-ONLY SHARE */
+function buildReadOnlyModel(){
+  const h=house(); const dates=viewDates(); const beds=bedsFlat();
+  const anyFloorRO = beds.some(b=>b.floor&&b.floor.trim());
+  const bedModels=beds.map(b=>{
+    const lanes=computeLanes(seatedInBed(b.id)).map(lane=>lane.items.map(p=>({name:p.name,color:p.color,ci:p.ci,co:p.co})));
+    const laneRows=Math.max(b.cap,lanes.length); while(lanes.length<laneRows) lanes.push([]);
+    const note=[b.roomNotes&&`Room: ${b.roomNotes}`,b.notes&&`Bed: ${b.notes}`].filter(Boolean).join("  |  ");
+    return {room:b.room,label:b.label,cap:b.cap,type:bedTypeLabel(b.type||""),floor:(b.floor||"").trim(),roomColor:b.roomColor,note,lanes,overflowFrom:b.cap,icon:bedIcon(b)};
+  });
+  const peopleRows=[];
+  parties().forEach(pt=>{ (pt.members||[]).forEach(m=>{
+    const segs=segsOf(m.id);
+    const base={party:pt.name,color:pt.color,email:pt.email||"",phone:pt.phone||"",diet:(m.diet||"").trim()};
+    if(!segs.length){ peopleRows.push({...base,name:m.name,room:"",bed:"",ci:pt.checkIn||"",co:pt.checkOut||"",
+      nights:(pt.checkIn&&pt.checkOut)?Math.max(1,daysBetween(pt.checkIn,pt.checkOut)):""}); return; }
+    segs.forEach((s,si)=>{ const bed=findBed(s.bed); let room=""; if(bed){ for(const r of h.rooms){ if(r.beds.some(b=>b.id===bed.id)) room=r.name; } }
+      peopleRows.push({...base,name:si===0?m.name:"\u21B3 "+m.name,room,bed:bed?bed.label:"",ci:s.from,co:s.to,nights:Math.max(1,daysBetween(s.from,s.to))}); });
+  }); });
+  // meals: per date, counts + notes + dietary alerts for breakfast/lunch/dinner
+  const ppl=people();
+  const mealRows=dates.map(d=>{
+    const cells=MEALS.map(m=>{
+      const eaters=ppl.filter(p=>presentAtHouse(p,d)&&mealEating(p,d,m));
+      const diets=eaters.filter(p=>p.diet).map(p=>`${p.first}: ${p.diet}`);
+      return {label:m.label, count:eaters.length, note:(mealNotes()[d+"|"+m.key]||""), diets};
+    });
+    return {date:d, cells};
+  });
+  const anyMeals = mealRows.some(r=>r.cells.some(c=>c.count>0));
+  // collect all dietary notes for a summary line
+  const dietSummary=[]; parties().forEach(pt=>(pt.members||[]).forEach(m=>{ if((m.diet||"").trim()) dietSummary.push(`${m.name}: ${m.diet.trim()}`); }));
+  const blockList=houseBlocks().filter(bk=>bk.from&&bk.to).sort((a,b)=>a.from<b.from?-1:1).map(bk=>({name:bk.name, from:bk.from, to:bk.to, note:bk.note||""}));
+  let orderedBeds=bedModels;
+  if(anyFloorRO){ const order=[]; bedModels.forEach(b=>{const f=(b.floor||"").trim()||"\u00b7"; if(!order.includes(f))order.push(f);});
+    orderedBeds=[...bedModels].sort((a,b)=> order.indexOf((a.floor||"").trim()||"\u00b7") - order.indexOf((b.floor||"").trim()||"\u00b7")); }
+  return {houseName:h.name, generated:new Date().toLocaleString(), dates, anyFloor:anyFloorRO,
+    beds:orderedBeds, people:peopleRows, meals:mealRows, anyMeals, mealCols:MEALS.map(m=>m.label), diets:dietSummary, blocks:blockList};
+}
+function downloadReadOnly(){
+  if(!parties().length){ flash("Add some guests first."); return; }
+  const model=buildReadOnlyModel();
+  const html=READONLY_TEMPLATE.replace("/*__DATA__*/null", JSON.stringify(model));
+  download(`${slug(house().name)}_who-sleeps-where.html`, html, "text/html");
+  flash("Read-only file saved — text or email it to the family.");
+}
+const READONLY_TEMPLATE = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Who Sleeps Where</title>
+<style>
+:root{--sand:#F7F3EA;--ink:#1C3D5A;--soft:#6E6A60;--line:#DAD0BA;--paper:#FCF8EF;--coral:#9E2B3E;}
+*{box-sizing:border-box;} body{margin:0;background:var(--sand);color:var(--ink);font-family:"Segoe UI",Roboto,-apple-system,Helvetica,Arial,sans-serif;}
+header{background:var(--ink);color:var(--paper);padding:16px 20px;} header h1{margin:0;font-size:20px;letter-spacing:.03em;}
+header .sub{font-size:12px;color:#AEC2D6;text-transform:uppercase;letter-spacing:.08em;margin-top:3px;}
+.wrap{padding:16px 20px;} h2{font-size:12px;letter-spacing:.10em;text-transform:uppercase;color:var(--soft);margin:18px 0 8px;}
+.gridwrap{overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper);}
+table.board{border-collapse:separate;border-spacing:0;min-width:100%;} table.board th,table.board td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);vertical-align:top;}
+.bedcol{position:sticky;left:0;background:var(--paper);min-width:190px;max-width:190px;padding:8px 11px;z-index:2;}
+.bedcol .room{font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;}
+.bedcol .bed{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;} .bedicon{width:24px;height:16px;flex:0 0 auto;} .bedcol .cap{font-size:11px;color:var(--soft);}
+.note{font-size:10px;color:var(--coral);border:1px solid var(--coral);border-radius:4px;padding:0 4px;margin-left:5px;cursor:help;}
+th.date{position:sticky;top:0;background:var(--ink);color:var(--paper);padding:7px 10px;min-width:110px;text-align:left;z-index:3;}
+th.date .wd{font-size:10px;color:#8FA9C0;text-transform:uppercase;} th.date .dt{font-weight:700;}
+td.lane{padding:0;height:38px;} td.lane.occ .bar{height:28px;margin:5px 0;display:flex;align-items:center;padding:0 8px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;}
+table.people{border-collapse:collapse;width:100%;max-width:900px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+table.people th,table.people td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);font-size:13px;}
+table.people th{background:var(--ink);color:var(--paper);font-size:11px;letter-spacing:.05em;text-transform:uppercase;}
+tr.ph td{background:#e9e1d2;font-weight:700;} .cdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;}
+.unseated{color:var(--coral);font-weight:700;} .foot{font-size:11px;color:var(--soft);margin-top:18px;}
+tr.floorhead th{position:sticky;left:0;background:var(--ink);color:var(--paper);font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:5px 11px;}
+.diet{color:var(--coral);font-weight:600;} td.diet-cell{font-size:12px;color:var(--coral);}
+tr.ph .contact{font-weight:400;color:var(--soft);font-size:11.5px;margin-left:8px;}
+.dietbox{background:#fff;border:1px solid var(--coral);border-radius:8px;padding:10px 12px;font-size:12.5px;color:var(--ink);margin:2px 0 4px;}
+.holdbox{background:#fff;border:1px solid #7A4E8C;border-left:5px solid #7A4E8C;border-radius:8px;padding:9px 12px;font-size:13px;color:#4a2f5a;margin:0 0 8px;} .holdbox b{color:#5a3b6e;} .holdnote{color:var(--soft);}
+.dietbox b{color:var(--coral);}
+table.meals{border-collapse:collapse;width:100%;max-width:900px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+table.meals th,table.meals td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);font-size:13px;vertical-align:top;}
+table.meals th{background:var(--ink);color:var(--paper);font-size:11px;letter-spacing:.05em;text-transform:uppercase;}
+table.meals td.mday{font-weight:700;white-space:nowrap;background:#f3ecdc;}
+table.meals .mc{font-weight:700;} table.meals .mn{font-size:11.5px;color:var(--soft);display:block;margin-top:2px;}
+table.meals .md{font-size:11px;color:var(--coral);display:block;margin-top:3px;}
+.zero{color:#b9b2a2;}
+</style></head><body>
+<header><h1 id="hname"></h1><div class="sub">Who sleeps where &middot; read-only</div></header>
+<div class="wrap">
+<div id="blockWrap"></div>
+<div id="dietWrap"></div>
+<h2>Sleeping board</h2><div class="gridwrap"><table class="board" id="board"></table></div>
+<h2>By person</h2><table class="people" id="people"></table>
+<div id="mealsWrap"></div>
+<div class="foot" id="foot"></div></div>
+<script>
+const M=/*__DATA__*/null;
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function hexA(hex,a){const h=hex.replace("#","");return "rgba("+parseInt(h.slice(0,2),16)+","+parseInt(h.slice(2,4),16)+","+parseInt(h.slice(4,6),16)+","+a+")";}
+function addDays(iso,n){const p=iso.split("-").map(Number);const dt=new Date(p[0],p[1]-1,p[2]);dt.setDate(dt.getDate()+n);return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");}
+function hd(iso){const p=iso.split("-").map(Number);const dt=new Date(p[0],p[1]-1,p[2]);const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];return{wd:WD[dt.getDay()],dt:MO[dt.getMonth()]+" "+dt.getDate()};}
+function render(){
+  document.getElementById("hname").textContent=M.houseName;
+  let th="<thead><tr><th class='bedcol'>Room / Bed</th>";
+  M.dates.forEach(function(d){var x=hd(d);th+="<th class='date'><div class='wd'>"+x.wd+"</div><div class='dt'>"+x.dt+"</div></th>";});
+  th+="</tr></thead>";
+  let tb="<tbody>"; var prevFloor=null;
+  M.beds.forEach(function(b){ var rows=b.lanes.length;
+    if(M.anyFloor){ var f=(b.floor||""); if(f!==prevFloor){ prevFloor=f; tb+="<tr class='floorhead'><th colspan='"+(M.dates.length+1)+"'>"+esc(f||"Unspecified floor")+"</th></tr>"; } }
+    for(var li=0;li<rows;li++){ var lane=b.lanes[li]||[]; var overflow=li>=b.overflowFrom; tb+="<tr>";
+      if(li===0){ tb+="<th class='bedcol' rowspan='"+rows+"' style='border-left:4px solid "+b.roomColor+"'><div class='room' style='color:"+b.roomColor+"'>"+esc(b.room)+"</div><div class='bed'>"+(b.icon||"")+esc(b.label)+(b.note?" <span class='note' title='"+esc(b.note)+"'>note</span>":"")+"</div><div class='cap'>Sleeps "+b.cap+(b.type?" \\u00b7 "+esc(b.type):"")+"</div></th>"; }
+      M.dates.forEach(function(d){ var occ=lane.find(function(p){return p.ci<=d&&d<p.co;});
+        if(occ){ var start=d===occ.ci, end=d===addDays(occ.co,-1), cont=!end, col=overflow?"#c8654a":occ.color;
+          var st=["background:"+hexA(col,0.16),"border-top:1px solid "+col,"border-bottom:1px solid "+col,start?"border-left:4px solid "+col:"",end?"border-right:4px solid "+col:"",cont?"border-right:none":"","border-top-left-radius:"+(start?8:0)+"px","border-bottom-left-radius:"+(start?8:0)+"px","border-top-right-radius:"+(end?8:0)+"px","border-bottom-right-radius:"+(end?8:0)+"px"].filter(Boolean).join(";");
+          tb+="<td class='lane occ'><div class='bar' style='"+st+"'>"+(start?esc(occ.name):"")+"</div></td>";
+        } else tb+="<td class='lane'></td>";
+      }); tb+="</tr>";
+    }
+  });
+  tb+="</tbody>";
+  document.getElementById("board").innerHTML=th+tb;
+  var pr=""; var cur=null;
+  M.people.forEach(function(p){ if(p.party!==cur){ cur=p.party;
+      var contact=[p.email,p.phone].filter(Boolean).map(esc).join(" \\u00b7 ");
+      pr+="<tr class='ph'><td colspan='4'><span class='cdot' style='background:"+(p.color||"#888")+"'></span>"+esc(p.party)+(contact?"<span class='contact'>"+contact+"</span>":"")+"</td></tr>"; }
+    pr+="<tr><td>"+esc(p.name)+(p.diet?" <span class='diet' title='"+esc(p.diet)+"'>\\u26A0</span>":"")+"</td><td class='"+(p.bed?"":"unseated")+"'>"+(p.bed?esc(p.room+" / "+p.bed):"no bed")+"</td><td>"+esc(p.ci)+" \\u2192 "+esc(p.co)+"</td><td>"+(p.nights?p.nights+" night"+(p.nights>1?"s":""):"")+"</td></tr>";
+    if(p.diet){ pr+="<tr><td colspan='4' class='diet-cell'>\\u26A0 "+esc(p.name.replace(/^\\u21B3 /,''))+": "+esc(p.diet)+"</td></tr>"; }
+  });
+  document.getElementById("people").innerHTML="<thead><tr><th>Person</th><th>Room / Bed</th><th>Stay</th><th>Nights</th></tr></thead><tbody>"+pr+"</tbody>";
+
+  // dietary summary callout
+  if(M.diets && M.diets.length){
+    document.getElementById("dietWrap").innerHTML="<h2>Dietary notes &amp; allergies</h2><div class='dietbox'><b>\\u26A0 Heads up:</b> "+M.diets.map(esc).join(" &nbsp;\\u00b7&nbsp; ")+"</div>";
+  }
+  // whole-house holds callout
+  if(M.blocks && M.blocks.length){
+    document.getElementById("blockWrap").innerHTML="<h2>Whole-house holds</h2>"+M.blocks.map(function(b){return "<div class='holdbox'><b>\\uD83D\\uDD12 "+esc(b.name)+"</b> \\u2014 "+hd(b.from).wd+" "+hd(b.from).dt+" to "+hd(b.to).wd+" "+hd(b.to).dt+(b.note?" <span class='holdnote'>("+esc(b.note)+")</span>":"")+"</div>";}).join("");
+  }
+
+  // meals
+  if(M.anyMeals){
+    var mh="<thead><tr><th>Day</th>"+M.mealCols.map(function(c){return "<th>"+esc(c)+"</th>";}).join("")+"</tr></thead>";
+    var mb="<tbody>";
+    M.meals.forEach(function(row){ var x=hd(row.date);
+      mb+="<tr><td class='mday'>"+x.wd+" "+x.dt+"</td>";
+      row.cells.forEach(function(c){
+        mb+="<td><span class='mc"+(c.count?"":" zero")+"'>"+c.count+" eating</span>"
+          +(c.note?"<span class='mn'>"+esc(c.note)+"</span>":"")
+          +(c.diets&&c.diets.length?"<span class='md'>\\u26A0 "+c.diets.map(esc).join(" \\u00b7 ")+"</span>":"")
+          +"</td>";
+      });
+      mb+="</tr>";
+    });
+    mb+="</tbody>";
+    document.getElementById("mealsWrap").innerHTML="<h2>Meals &mdash; how many eating</h2><table class='meals'>"+mh+mb+"</table>";
+  }
+  document.getElementById("foot").textContent="Generated "+M.generated+" - read-only snapshot";
+}
+render();
+<\/script></body></html>`;
+
+/* ---------- escaping ---------- */
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function csvField(s){s=String(s??"");return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;}
+
+/* ================================================================ EVENTS */
+function init(){
+  load(); save();
+
+  document.getElementById("houseSelect").addEventListener("change",e=>switchHouse(e.target.value));
+  document.getElementById("btnNewHouse").addEventListener("click",newHouse);
+  document.getElementById("btnRenameHouse").addEventListener("click",renameHouse);
+  document.getElementById("btnDupHouse").addEventListener("click",duplicateHouse);
+  document.getElementById("btnDelHouse").addEventListener("click",deleteHouse);
+
+  document.getElementById("startDate").addEventListener("change",e=>{ view().start=e.target.value||isoToday(); renderGrid(); renderControls(); save(); });
+  document.getElementById("nights").addEventListener("change",e=>{ let n=parseInt(e.target.value,10); if(isNaN(n)||n<1)n=1; if(n>120)n=120; view().nights=n; e.target.value=n; renderGrid(); save(); });
+  document.getElementById("btnFit").addEventListener("click",()=>{ fitToStays(); renderControls(); renderGrid(); save(); });
+
+  document.getElementById("btnExportAll").addEventListener("click",exportAll);
+  document.getElementById("btnImportAll").addEventListener("click",()=>document.getElementById("fileAll").click());
+  document.getElementById("fileAll").addEventListener("change",e=>{ if(e.target.files[0]) importAll(e.target.files[0]); e.target.value=""; });
+  document.getElementById("btnExportCsv").addEventListener("click",exportCsv);
+  document.getElementById("btnPrint").addEventListener("click",()=>window.print());
+  document.getElementById("btnResetAll").addEventListener("click",resetAll);
+
+  // add form
+  document.getElementById("addType").addEventListener("change",e=>{ addType=e.target.value; addMemberCount=2; renderAddForm(); });
+  document.getElementById("addMembers").addEventListener("click",e=>{ if(e.target.id==="addMoreMember"){ addMemberCount++; renderAddForm(); } });
+  document.getElementById("btnAddGuest").addEventListener("click",addGuest);
+  document.getElementById("btnPasteToggle").addEventListener("click",()=>{ const box=document.getElementById("pasteBox"); const show=box.style.display==="none"; box.style.display=show?"block":"none"; if(show){ const ta=document.getElementById("pasteArea"); if(ta) ta.focus(); } });
+  document.getElementById("btnPasteAdd").addEventListener("click",importGuestList);
+  document.getElementById("btnResetGuests").addEventListener("click",resetGuests);
+
+  // party list (delegated)
+  const pl=document.getElementById("partyList");
+  pl.addEventListener("click",e=>{
+    const ap=e.target.closest("[data-arm-person]"); if(ap){ armPerson(ap.getAttribute("data-arm-person")); return; }
+    const aP=e.target.closest("[data-arm-party]"); if(aP){ armParty(aP.getAttribute("data-arm-party")); return; }
+    const us=e.target.closest("[data-unseat]"); if(us){ unseat(us.getAttribute("data-unseat")); return; }
+    const dm=e.target.closest("[data-delmember]"); if(dm){ delMember(dm.getAttribute("data-delmember")); return; }
+    const am=e.target.closest("[data-addmember]"); if(am){ addMember(am.getAttribute("data-addmember")); return; }
+    const dp=e.target.closest("[data-delparty]"); if(dp){ delParty(dp.getAttribute("data-delparty")); return; }
+    const tg=e.target.closest("[data-toggle-party]"); if(tg){ const id=tg.getAttribute("data-toggle-party"); if(expandedParties.has(id)) expandedParties.delete(id); else expandedParties.add(id); renderParties(); return; }
+  });
+  pl.addEventListener("input",e=>{
+    const pn=e.target.closest("[data-pname]"); if(pn){ setPartyName(pn.getAttribute("data-pname"),pn.value); return; }
+    const ci=e.target.closest("[data-cin]"); if(ci){ setPartyDate(ci.getAttribute("data-cin"),"checkIn",ci.value); return; }
+    const co=e.target.closest("[data-cout]"); if(co){ setPartyDate(co.getAttribute("data-cout"),"checkOut",co.value); return; }
+    const pf=e.target.closest("[data-pref]"); if(pf){ setPartyPref(pf.getAttribute("data-pref"), pf.value); return; }
+    const rg=e.target.closest("[data-roomgroup]"); if(rg){ setPartyRoomGroup(rg.getAttribute("data-roomgroup"), rg.value); return; }
+    const ar=e.target.closest("[data-arr]"); if(ar){ setPartyTime(ar.getAttribute("data-arr"),"arrTime",ar.value); return; }
+    const de=e.target.closest("[data-dep]"); if(de){ setPartyTime(de.getAttribute("data-dep"),"depTime",de.value); return; }
+    const mar=e.target.closest("[data-marr]"); if(mar){ setMemberTime(mar.getAttribute("data-marr"),"arrTime",mar.value); return; }
+    const mde=e.target.closest("[data-mdep]"); if(mde){ setMemberTime(mde.getAttribute("data-mdep"),"depTime",mde.value); return; }
+    const pe=e.target.closest("[data-pemail]"); if(pe){ setPartyContact(pe.getAttribute("data-pemail"),"email",pe.value); return; }
+    const pp2=e.target.closest("[data-pphone]"); if(pp2){ setPartyContact(pp2.getAttribute("data-pphone"),"phone",pp2.value); return; }
+    const md=e.target.closest("[data-mdiet]"); if(md){ setMemberDiet(md.getAttribute("data-mdiet"),md.value); return; }
+    const mn=e.target.closest("[data-mname]"); if(mn){ setMemberName(mn.getAttribute("data-mname"),mn.value); return; }
+  });
+  pl.addEventListener("dragstart",e=>{
+    const ap=e.target.closest("[data-arm-person]"); if(ap){ e.dataTransfer.effectAllowed="copyMove"; e.dataTransfer.setData("text/plain",JSON.stringify({kind:"person",id:ap.getAttribute("data-arm-person")})); return; }
+    const pp=e.target.closest("[data-arm-party]"); if(pp){ e.dataTransfer.effectAllowed="copyMove"; e.dataTransfer.setData("text/plain",JSON.stringify({kind:"party",id:pp.getAttribute("data-arm-party")})); return; }
+  });
+
+  // remove-drop zone
+  const dz=document.getElementById("dropRemove");
+  dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("over");});
+  dz.addEventListener("dragleave",()=>dz.classList.remove("over"));
+  dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("over"); const d=readDrag(e); if(!d) return;
+    if(d.kind==="segment"){ splitSel=null; removeSegment(d.personId,d.segIndex); }
+    else { const id=d.id||d.personId; if(id) unseat(id); } });
+
+  // editor (delegated)
+  document.getElementById("btnToggleEditor").addEventListener("click",()=>{editorOpen=!editorOpen;renderEditor();});
+  document.getElementById("btnAddRoom").addEventListener("click",addRoom);
+  document.getElementById("btnAddCommon").addEventListener("click",addCommonArea);
+  document.getElementById("btnExportLayout").addEventListener("click",exportLayout);
+  document.getElementById("btnImportLayout").addEventListener("click",()=>document.getElementById("fileLayout").click());
+  document.getElementById("fileLayout").addEventListener("change",e=>{ if(e.target.files[0]) importLayout(e.target.files[0]); e.target.value=""; });
+  const re=document.getElementById("roomsEditor");
+  re.addEventListener("click",e=>{
+    const dr=e.target.closest("[data-delroom]"); if(dr){delRoom(dr.getAttribute("data-delroom"));return;}
+    const db=e.target.closest("[data-delbed]"); if(db){delBed(db.getAttribute("data-delbed"));return;}
+    const ab=e.target.closest("[data-addbed]"); if(ab){addBed(ab.getAttribute("data-addbed"));return;}
+  });
+  re.addEventListener("input",e=>{
+    if(e.target.classList.contains("rname")) setRoomName(e.target.getAttribute("data-room"),e.target.value);
+    else if(e.target.classList.contains("rfloor")) setRoomFloor(e.target.getAttribute("data-room"),e.target.value);
+    else if(e.target.classList.contains("rnotes")) setRoomNotes(e.target.getAttribute("data-room"),e.target.value);
+    else if(e.target.classList.contains("lbl")) setBedLabel(e.target.getAttribute("data-bed"),e.target.value);
+    else if(e.target.classList.contains("bnotes")) setBedNotes(e.target.getAttribute("data-bed"),e.target.value);
+    else if(e.target.classList.contains("cap")) setBedCap(e.target.getAttribute("data-bed"),e.target.value);
+    else if(e.target.classList.contains("p2box")) setBedP2(e.target.getAttribute("data-bed"),e.target.checked);
+    else if(e.target.classList.contains("btype")) setBedType(e.target.getAttribute("data-bed"),e.target.value);
+  });
+  re.addEventListener("change",e=>{
+    if(e.target.classList.contains("btype")) setBedType(e.target.getAttribute("data-bed"),e.target.value);
+  });
+
+  // grid (delegated)
+  const grid=document.getElementById("grid");
+  grid.addEventListener("click",e=>{
+    if(e.target.closest(".grip,.rowgrip")) return;
+    const blk=e.target.closest("[data-block]"); if(blk){ openHouseBlockEditor(blk.getAttribute("data-block")); return; }
+    const dn=e.target.closest("[data-daynote]"); if(dn){ editDayNote(dn.getAttribute("data-daynote")); return; }
+    const rm=e.target.closest("[data-rmseg]");
+    if(rm){ removeSegment(rm.getAttribute("data-rmseg"), parseInt(rm.getAttribute("data-seg"),10)); return; }
+    const us=e.target.closest("[data-unseat]"); if(us){ unseat(us.getAttribute("data-unseat")); return; }
+    const bar=e.target.closest(".bar");
+    if(bar){
+      if(armed){ placeArmedInto(bar.getAttribute("data-bed")||bar.closest("[data-bed]").getAttribute("data-bed")); return; }
+      openGuestEditor(bar.getAttribute("data-person"), parseInt(bar.getAttribute("data-seg"),10));
+      return;
+    }
+    const cell=e.target.closest("[data-bed]");
+    if(cell && armed){ placeArmedInto(cell.getAttribute("data-bed")); return; }
+    if(cell){ const date=cell.getAttribute("data-date"); if(date){ quickAddGuestAt(cell.getAttribute("data-bed"), date); } }
+  });
+  let reorderDrag=null;
+  grid.addEventListener("dragstart",e=>{
+    const bm=e.target.closest("[data-bedmove]"); if(bm){ reorderDrag={kind:"bed",id:bm.getAttribute("data-bedmove")}; e.dataTransfer.effectAllowed="move"; e.dataTransfer.setData("text/plain",JSON.stringify({kind:"bedmove",bedId:reorderDrag.id})); return; }
+    const rmv=e.target.closest("[data-roommove]"); if(rmv){ reorderDrag={kind:"room",id:rmv.getAttribute("data-roommove")}; e.dataTransfer.effectAllowed="move"; e.dataTransfer.setData("text/plain",JSON.stringify({kind:"roommove",roomId:reorderDrag.id})); return; }
+    if(e.target.closest(".grip")){ e.preventDefault(); return; }
+    const bar=e.target.closest(".bar"); if(!bar) return;
+    e.dataTransfer.effectAllowed="move"; e.dataTransfer.setData("text/plain",JSON.stringify({kind:"segment",personId:bar.getAttribute("data-person"),segIndex:parseInt(bar.getAttribute("data-seg"),10)})); });
+  grid.addEventListener("dragover",e=>{
+    if(reorderDrag){ const col=e.target.closest("th.bedcol[data-bed]"); if(col){ e.preventDefault(); e.dataTransfer.dropEffect="move";
+      clearReorderIndicators(); const r=col.getBoundingClientRect(); const after=(e.clientY-r.top)>r.height/2; col.classList.add(after?"reorder-after":"reorder-before"); } return; }
+    const cell=e.target.closest("[data-bed]"); if(cell){ e.preventDefault(); e.dataTransfer.dropEffect="move"; cell.classList.add("drop-over"); } });
+  grid.addEventListener("dragleave",e=>{ const cell=e.target.closest("[data-bed]"); if(cell) cell.classList.remove("drop-over"); });
+  grid.addEventListener("dragend",()=>{ reorderDrag=null; clearReorderIndicators(); });
+  grid.addEventListener("drop",e=>{
+    if(reorderDrag){ const col=e.target.closest("th.bedcol[data-bed]"); if(col){ e.preventDefault();
+        const r=col.getBoundingClientRect(); const after=(e.clientY-r.top)>r.height/2; const target=col.getAttribute("data-bed");
+        if(reorderDrag.kind==="bed") moveBedRel(reorderDrag.id, target, after?"after":"before");
+        else moveRoomRel(reorderDrag.id, target, after?"after":"before"); }
+      reorderDrag=null; clearReorderIndicators(); return; }
+    const cell=e.target.closest("[data-bed]"); if(!cell) return; e.preventDefault(); cell.classList.remove("drop-over");
+    const d=readDrag(e); if(!d) return; const bed=cell.getAttribute("data-bed");
+    if(d.kind==="bedmove"||d.kind==="roommove") return;
+    if(d.kind==="party"){ seatPartyInBed(d.id,bed); afterSeatChange(); }
+    else if(d.kind==="segment"){ if(moveSegment(d.personId,d.segIndex,bed)){ splitSel=null; afterSeatChange(); } }
+    else if(d.kind==="person"||d.personId){ if(seatPerson(d.id||d.personId,bed)) afterSeatChange(); } });
+
+  // resize a stay piece by dragging its left/right grip
+  let resize=null, resizeLast=null;
+  grid.addEventListener("pointerdown",e=>{ const g=e.target.closest(".grip"); if(!g) return;
+    e.preventDefault(); resize={ id:g.getAttribute("data-person"), seg:parseInt(g.getAttribute("data-seg"),10), edge:g.getAttribute("data-edge") }; resizeLast=null;
+    document.body.classList.add("resizing"); });
+  document.addEventListener("pointermove",e=>{ if(!resize) return; e.preventDefault();
+    const el=document.elementFromPoint(e.clientX,e.clientY);
+    const cell=el&&el.closest?el.closest("[data-date]"):null; if(!cell) return;
+    const date=cell.getAttribute("data-date"); if(date===resizeLast) return; resizeLast=date;
+    applyResize(resize.id,resize.seg,resize.edge,date); });
+  document.addEventListener("pointerup",()=>{ if(resize){ resize=null; document.body.classList.remove("resizing"); save(); } });
+
+  document.getElementById("btnCancelArm").addEventListener("click",()=>{armed=null;renderParties();renderStatus();});
+  document.getElementById("btnClearSeating").addEventListener("click",clearSeating);
+  document.getElementById("btnTogglePanel").addEventListener("click",()=>{ setPanel(document.body.classList.contains("rail-collapsed")); });
+  document.getElementById("railBackdrop").addEventListener("click",()=>setPanel(false));
+  document.getElementById("railClose").addEventListener("click",()=>setPanel(false));
+  document.getElementById("btnAutoSuggest").addEventListener("click",autoSuggest);
+  document.getElementById("btnBoardView").addEventListener("click",()=>setViewMode("board"));
+  document.getElementById("btnPeopleView").addEventListener("click",()=>setViewMode("people"));
+  document.getElementById("btnMealsView").addEventListener("click",()=>setViewMode("meals"));
+  document.getElementById("mealsView").addEventListener("click",e=>{
+    const mn=e.target.closest("[data-mealnote]"); if(mn){ const [dt,mk]=mn.getAttribute("data-mealnote").split("|"); editMealNote(dt,mk); return; }
+    const c=e.target.closest("[data-meal]"); if(c){ toggleMeal(c.getAttribute("data-mpid"), c.getAttribute("data-mdate"), c.getAttribute("data-meal")); }
+  });
+  // hover a stay piece -> outline all of that guest's pieces so the eye can follow a bed switch
+  grid.addEventListener("mouseover",e=>{ const bar=e.target.closest(".bar"); if(!bar) return; const pid=bar.getAttribute("data-person");
+    grid.querySelectorAll('.bar[data-person="'+pid+'"]').forEach(x=>x.classList.add("trace")); });
+  grid.addEventListener("mouseout",e=>{ const bar=e.target.closest(".bar"); if(!bar) return;
+    grid.querySelectorAll(".bar.trace").forEach(x=>x.classList.remove("trace")); });
+  document.getElementById("btnShareView").addEventListener("click",downloadReadOnly);
+  document.getElementById("issuesBar").addEventListener("click",e=>{ const fb=e.target.closest("[data-fixbed]"); if(fb){ openConflictFix(fb.getAttribute("data-fixbed")); return; } if(e.target.closest("[data-issues-toggle]")){ issuesCollapsed=!issuesCollapsed; renderIssues(); } });
+
+  // help + quick actions
+  document.getElementById("btnHelp").addEventListener("click",()=>toggleHelp());
+  document.getElementById("btnCloseHelp").addEventListener("click",()=>toggleHelp(false));
+  document.getElementById("btnIWant").addEventListener("click",openIWantMenu);
+  document.getElementById("tabGuests").addEventListener("click",()=>setRailTab("guests"));
+  document.getElementById("tabLayout").addEventListener("click",()=>setRailTab("layout"));
+  document.getElementById("btnExpandAll").addEventListener("click",()=>{ parties().forEach(p=>expandedParties.add(p.id)); renderParties(); });
+  document.getElementById("btnCollapseAll").addEventListener("click",()=>{ expandedParties.clear(); renderParties(); });
+  document.querySelectorAll(".qmark").forEach(q=>q.addEventListener("click",()=>toggleHelp(true,q.getAttribute("data-help"))));
+  document.getElementById("overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") closeOverlay(); });
+
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ const hs=document.getElementById("helpSection"); if(hs&&hs.style.display!=="none"){ toggleHelp(false); return; } if(armed){armed=null;renderParties();renderStatus();} if(splitSel){splitSel=null;renderGrid();renderStatus();} } });
+
+  if(isPhone()){ setPanel(false); } else { const b=document.getElementById("btnTogglePanel"); if(b) b.textContent="Hide panel"; }
+  document.getElementById("btnModeSimple").addEventListener("click",toggleMode);
+  document.getElementById("gsAdd").addEventListener("click",()=>{ setRailTab("guests"); focusPanel(); const n=document.getElementById("addName"); if(n){ n.focus(); } });
+  document.getElementById("gsAuto").addEventListener("click",autoSuggest);
+  loadMode();
+  applyUiTips(); initTooltips();
+  renderAll();
+  if(!tourDone()) setTimeout(startTour, 550);
+}
+function readDrag(e){ try{return JSON.parse(e.dataTransfer.getData("text/plain"));}catch(_){return null;} }
+
+/* ---------- day notes / help / quick actions ---------- */
+function editDayNote(d){
+  const cur=dayNotes()[d]||"";
+  uiPrompt(`Note for ${headerDate(parseISO(d)).dt}`, cur, {title:"Note for this day", placeholder:"e.g. July 4 \u2014 Independence Day", okText:"Save", allowClear:!!cur}).then(v=>{
+    if(v===null) return;
+    const t=(v||"").trim();
+    if(t) dayNotes()[d]=t; else delete dayNotes()[d];
+    renderGrid(); debounceSave();
+  });
+}
+function pickDayToNote(){
+  const dates=viewDates();
+  uiMenu("Add a note to which day?", dates.map(d=>{ const h=headerDate(parseISO(d)); return {label:`${h.wd} ${h.dt}`, desc:(dayNotes()[d]||"no note yet"), fn:()=>editDayNote(d)}; }));
+}
+function isPhone(){ try{ return window.matchMedia("(max-width:640px)").matches; }catch(_){ return false; } }
+let uiMode="full"; // "full" | "simple"
+function applyMode(){
+  document.body.classList.toggle("mode-simple", uiMode==="simple");
+  const b=document.getElementById("btnModeSimple");
+  if(b){ b.textContent = uiMode==="simple" ? "Simple view" : "Full view"; b.setAttribute("aria-pressed", uiMode==="simple"?"true":"false"); }
+}
+function toggleMode(){
+  uiMode = uiMode==="simple" ? "full" : "simple";
+  try{ localStorage.setItem("bedPlanner.mode", uiMode); }catch(_){}
+  applyMode();
+  flash(uiMode==="simple" ? "Simple view on — advanced options tucked away. Switch back anytime." : "Full view — every feature is available.", {ok:true});
+}
+function loadMode(){ try{ const m=localStorage.getItem("bedPlanner.mode"); if(m==="simple"||m==="full") uiMode=m; }catch(_){} applyMode(); }
+
+/* ---------- guided tour (first run + replayable) ---------- */
+let _tour=null;
+function tourDone(){ try{ return localStorage.getItem("bedPlanner.tour")==="done"; }catch(_){ return false; } }
+function markTourDone(){ try{ localStorage.setItem("bedPlanner.tour","done"); }catch(_){} }
+function tourSteps(){
+  return [
+    {sel:"#addForm", title:"Add your guests", body:"Start here \u2014 a name and the nights they\u2019re staying. One person, a couple, or a whole family.", before:()=>{ setRailTab("guests"); focusPanel(); }},
+    {sel:"#btnAutoSuggest", title:"Fill the beds", body:"Tap a guest\u2019s \u201cplace\u201d button then tap a bed \u2014 or let Auto-suggest seat everyone at once.", before:()=>{ if(isPhone()) setPanel(false); }},
+    {sel:".grid-wrap", title:"The board", body:"Who sleeps where, night by night. Click a stay to edit it. Drag the \u2630 handles on the left to reorder rooms and beds.", before:()=>{ if(isPhone()) setPanel(false); }},
+    {sel:"#btnModeSimple", title:"Simple or Full", body:"New to this? Switch to Simple view for just the basics. Full unlocks meals, sharing, bed types and floors."},
+  ];
+}
+function endTour(){ const l=document.getElementById("tourLayer"); if(l) l.remove(); _tour=null; markTourDone(); }
+function startTour(){
+  markTourDone();
+  _tour={i:0, steps:tourSteps()};
+  let l=document.getElementById("tourLayer");
+  if(!l){
+    l=document.createElement("div"); l.id="tourLayer"; l.className="on";
+    l.innerHTML=`<div id="tourSpot"></div><div id="tourCard">
+      <h4 id="tourTitle"></h4><p id="tourBody"></p>
+      <div class="tour-row"><span class="tour-step" id="tourStepNum"></span>
+        <button class="tour-skip" id="tourSkip">Skip</button>
+        <button id="tourBack" class="mini">Back</button>
+        <button id="tourNext" class="mini primary">Next</button></div></div>`;
+    document.body.appendChild(l);
+    document.getElementById("tourSkip").onclick=endTour;
+    document.getElementById("tourBack").onclick=()=>{ if(_tour&&_tour.i>0){ _tour.i--; showTourStep(); } };
+    document.getElementById("tourNext").onclick=()=>{ if(!_tour) return; if(_tour.i>=_tour.steps.length-1) endTour(); else { _tour.i++; showTourStep(); } };
+    window.addEventListener("resize",()=>{ if(_tour) showTourStep(); });
+  }
+  showTourStep();
+}
+function showTourStep(){
+  if(!_tour) return; const step=_tour.steps[_tour.i];
+  if(step.before){ try{ step.before(); }catch(_){} }
+  setTimeout(()=>{
+    if(!_tour) return;
+    const el=document.querySelector(step.sel);
+    const spot=document.getElementById("tourSpot"), card=document.getElementById("tourCard");
+    document.getElementById("tourTitle").textContent=step.title;
+    document.getElementById("tourBody").textContent=step.body;
+    document.getElementById("tourStepNum").textContent=`Step ${_tour.i+1} of ${_tour.steps.length}`;
+    document.getElementById("tourBack").style.visibility=_tour.i>0?"visible":"hidden";
+    document.getElementById("tourNext").textContent=_tour.i>=_tour.steps.length-1?"Done":"Next";
+    const cw=Math.min(330, window.innerWidth-24);
+    if(!el || el.getBoundingClientRect().width===0){
+      spot.style.display="none";
+      card.style.left=(window.innerWidth/2 - cw/2)+"px"; card.style.top=Math.max(20,(window.innerHeight/2-90))+"px"; return;
+    }
+    const r=el.getBoundingClientRect(); const pad=8;
+    spot.style.display="block";
+    spot.style.left=(r.left-pad)+"px"; spot.style.top=(r.top-pad)+"px"; spot.style.width=(r.width+pad*2)+"px"; spot.style.height=(r.height+pad*2)+"px";
+    const ch=card.offsetHeight||160;
+    let top=r.bottom+12; if(top+ch>window.innerHeight-10) top=Math.max(10, r.top-ch-12);
+    let left=Math.max(12, Math.min(r.left, window.innerWidth-cw-12));
+    card.style.left=left+"px"; card.style.top=top+"px";
+  }, step.before?280:30);
+}
+// open=true shows the panel; open=false collapses it. Keeps the toggle label in sync.
+function setPanel(open){
+  document.body.classList.toggle("rail-collapsed", !open);
+  const b=document.getElementById("btnTogglePanel");
+  if(b) b.textContent = open ? (isPhone()?"Hide":"Hide panel") : (isPhone()?"\u2630 Guests & rooms":"Show panel");
+}
+function focusPanel(){ setPanel(true); }
+function closePanelMobile(){ if(isPhone()) setPanel(false); }
+function safeScroll(el,opts){ try{ if(el&&el.scrollIntoView) el.scrollIntoView(opts); }catch(e){} }
+function focusAddGuest(){ focusPanel(); const el=document.getElementById("addName"); if(el){ safeScroll(el,{behavior:"smooth",block:"center"}); setTimeout(()=>el.focus(),300); } }
+function toggleHelp(show, topic){
+  const sec=document.getElementById("helpSection");
+  const willShow = (show===undefined) ? (sec.style.display==="none") : !!show;
+  sec.style.display = willShow ? "block" : "none";
+  if(willShow){
+    sec.scrollTop=0;
+    if(topic){ const el=document.getElementById(topic); if(el){ el.classList.add("help-flash"); setTimeout(()=>el.classList.remove("help-flash"),1600); setTimeout(()=>{ try{ el.scrollIntoView({behavior:"smooth",block:"center"}); }catch(_){} },180); } }
+  }
+}
+function roomNameOfBed(bedId){ for(const r of house().rooms){ if(r.beds.some(b=>b.id===bedId)) return r.name; } return ""; }
+
+/* ---------- whole-house block (private event) ---------- */
+function openHouseBlockEditor(blockId){
+  const blk = blockId ? houseBlocks().find(b=>b.id===blockId) : null;
+  const v=view();
+  const fromDefault = blk? blk.from : v.start;
+  const toDefault = blk? blk.to : isoAddDays(v.start, Math.max(1,Math.min(v.nights,3)));
+  openOverlay(`<div class="ov-pad">
+    <h3 class="ov-title">${blk?"Edit whole-house hold":"Block the whole house"}</h3>
+    <p class="ov-msg">Reserve the entire house for one group (a private event) so everyone can see those nights are taken.</p>
+    <div class="ge-grid">
+      <div class="ge-row"><label>Who / what</label><input class="ov-input" id="hbName" value="${esc(blk?blk.name:"")}" placeholder="e.g. Dave\u2019s friends weekend"/></div>
+      <div class="ge-two">
+        <div><label>From (first night)</label><input class="ov-input" type="date" id="hbFrom" value="${esc(fromDefault)}"/></div>
+        <div><label>To (checkout)</label><input class="ov-input" type="date" id="hbTo" value="${esc(toDefault)}"/></div>
+      </div>
+      <div class="ge-row"><label>Note (optional)</label><input class="ov-input" id="hbNote" value="${esc(blk?blk.note:"")}" placeholder="e.g. ~8 people, no other bookings please"/></div>
+    </div>
+    <div class="ov-actions" style="flex-wrap:wrap; gap:8px;">
+      ${blk?`<button class="ov-btn danger" data-del style="margin-right:auto;">Remove hold</button>`:""}
+      <button class="ov-btn" data-no>Cancel</button>
+      <button class="ov-btn primary" data-yes>${blk?"Save":"Block it"}</button>
+    </div>
+  </div>`);
+  const card=document.getElementById("overlayCard");
+  card.querySelector("[data-no]").onclick=closeOverlay;
+  const del=card.querySelector("[data-del]"); if(del) del.onclick=()=>{ const i=houseBlocks().findIndex(b=>b.id===blk.id); if(i>=0) houseBlocks().splice(i,1); closeOverlay(); renderGrid(); renderIssues(); debounceSave(); flash("Hold removed.",{ok:true}); };
+  card.querySelector("[data-yes]").onclick=()=>{
+    const name=(card.querySelector("#hbName").value||"").trim()||"Whole house";
+    let from=card.querySelector("#hbFrom").value, to=card.querySelector("#hbTo").value;
+    if(!from||!to){ flash("Pick both dates."); return; }
+    if(to<=from) to=isoAddDays(from,1);
+    const note=(card.querySelector("#hbNote").value||"").trim();
+    if(blk){ blk.name=name; blk.from=from; blk.to=to; blk.note=note; }
+    else { houseBlocks().push({id:uid("blk_"),name,color:"#7A4E8C",from,to,note}); }
+    closeOverlay(); renderGrid(); renderIssues(); debounceSave(); flash(blk?"Hold updated.":"Whole house blocked for those nights.",{ok:true});
+  };
+}
+
+/* ---------- resolve a double-booked (over-capacity) bed ---------- */
+function bedFreeExcluding(bedId,ci,co,excludeIds){
+  const bed=findBed(bedId); if(!bed) return 0;
+  const occ=seatedInBed(bedId).filter(p=>!excludeIds.includes(p.id));
+  let maxOv=0; datesInWindow(ci,co).forEach(d=>{ let c=0; occ.forEach(p=>{ if(p.ci<=d&&d<p.co)c++; }); if(c>maxOv)maxOv=c; });
+  return bed.cap-maxOv;
+}
+function trimLastNight(pid,segIndex){
+  const segs=ensureSegs(pid); const s=segs[segIndex]; if(!s) return;
+  const newTo=isoAddDays(s.to,-1);
+  if(daysBetween(s.from,newTo)<1){ flash("That stretch is only one night \u2014 take them out instead."); return; }
+  const pt=partyOfPerson(pid); s.to=newTo;
+  if(pt && segIndex===segs.length-1) pt.checkOut=newTo;
+  afterSeatChange(); flash("Trimmed the last night.",{ok:true});
+}
+function openConflictFix(bedId){
+  const bed=findBed(bedId); if(!bed){ flash("That bed no longer exists."); return; }
+  const occ=seatedInBed(bedId);
+  const items=[];
+  occ.forEach(o=> items.push({label:`Move ${o.name} to a free bed\u2026`, desc:`${fmtMD(o.ci)}\u2013${fmtMD(o.co)}`, fn:()=>openMovePicker(o.id,o.segIndex)}));
+  occ.forEach(o=> items.push({label:`Shorten ${o.name}\u2019s stay by one night`, desc:"Drops the last night of this stretch", fn:()=>trimLastNight(o.id,o.segIndex)}));
+  occ.forEach(o=> items.push({label:`Take ${o.name} out of this bed`, fn:()=>removeSegment(o.id,o.segIndex)}));
+  uiMenu(`Fix over-capacity \u2014 ${roomNameOfBed(bedId)} / ${bed.label}`, items);
+}
+
+/* ---------- efficiency suggestions for already-placed guests ---------- */
+function efficiencySuggestions(){
+  const out=[]; const seen=new Set();
+  const push=(text,apply)=>{ if(seen.has(text)) return; seen.add(text); out.push({text,apply}); };
+  // 1) resolve double-books: move overflow occupants to a bed that's free for their window
+  bedsFlat().forEach(b=>{ const persons=seatedInBed(b.id); const lanes=computeLanes(persons);
+    if(lanes.length>b.cap){ for(let li=b.cap; li<lanes.length; li++){ (lanes[li].items||[]).forEach(o=>{
+      const alt=bedsFlat().find(x=>x.id!==b.id && bedFreeForWindow(x.id,o.ci,o.co,o.id)>=1);
+      if(alt) push(`Resolve a double-book: move ${o.name} out of ${b.label} into ${alt.room} / ${alt.label}.`, ()=>{ if(moveSegment(o.id,o.segIndex,alt.id)) afterSeatChange(); });
+    }); } }
+  });
+  // 2) keep couples together
+  parties().filter(pt=>pt.type==="couple").forEach(pt=>{
+    const m=pt.members||[]; if(m.length<2) return;
+    const a=segsOf(m[0].id), bb=segsOf(m[1].id);
+    if(a.length!==1||bb.length!==1) return;
+    if(a[0].bed===bb[0].bed) return;
+    const ci=pt.checkIn, co=pt.checkOut; if(!ci||!co) return;
+    const cand=[a[0].bed,bb[0].bed,...bedsFlat().map(x=>x.id)];
+    for(const bid of cand){ if(bedFreeExcluding(bid,ci,co,[m[0].id,m[1].id])>=2){ const bed=findBed(bid);
+      push(`Keep ${pt.name} together in ${roomNameOfBed(bid)} / ${bed.label}.`, ()=>{ seats()[m[0].id]=bid; seats()[m[1].id]=bid; afterSeatChange(); }); break; } }
+  });
+  // 3) promote anyone sitting in an overflow (P2) bed when a primary bed is free
+  people().filter(p=>p.seated).forEach(p=>{ p.segs.forEach((s,si)=>{ const b=findBed(s.bed); if(b&&b.p2){
+    const alt=bedsFlat().find(x=>!x.p2 && x.id!==s.bed && bedFreeForWindow(x.id,s.from,s.to,p.id)>=1);
+    if(alt) push(`Move ${p.name} off the overflow ${b.label} into ${alt.room} / ${alt.label}.`, ()=>{ if(moveSegment(p.id,si,alt.id)) afterSeatChange(); });
+  }}); });
+  return out.slice(0,8);
+}
+function openImproveMenu(){
+  const sugs=efficiencySuggestions();
+  if(!sugs.length){ flash("Placements already look efficient \u2014 nothing to suggest.",{ok:true}); return; }
+  uiMenu("Ways to improve the current plan", sugs.map(s=>({label:s.text, desc:"Tap to apply this change", fn:()=>{ s.apply(); setTimeout(openImproveMenu,160); }})));
+}
+// Tap a stay -> a clear menu: split it (change beds partway) or move the whole stretch.
+function openSplitMenu(pid, segIndex){
+  const p=personById(pid); if(!p) return; const s=p.segs[segIndex]; if(!s) return;
+  const bed=findBed(s.bed); const bedFull=bed?`${roomNameOfBed(s.bed)} / ${bed.label}`:"this bed";
+  const nights=datesInWindow(s.from,s.to);
+  const items=[];
+  for(let i=1;i<nights.length;i++){ const D=nights[i]; const hd=headerDate(parseISO(D));
+    items.push({label:`Change beds starting ${hd.wd} ${hd.dt}`, desc:`${esc(p.first)} stays put until then, then moves to a new bed`, fn:()=>doSplit(pid,D)}); }
+  items.push({label:"Move this whole stretch to another bed\u2026", desc:`Currently in ${bedFull}`, fn:()=>openMovePicker(pid,segIndex)});
+  items.push({label:"Take this stretch out of its bed", desc:"Leaves the guest without a bed for these nights", fn:()=>removeSegment(pid,segIndex)});
+  uiMenu(`${p.name} \u2014 ${fmtMD(s.from)} to ${fmtMD(s.to)}`, items);
+}
+function doSplit(pid,date){ if(splitSegmentAt(pid,date)){ afterSeatChange(); flash("Split done \u2014 now move the second piece: tap it and choose \u201cmove to another bed,\u201d or drag it."); } }
+// Click a stay on the board -> edit that guest (name, dates, times, contact, dietary) + bed actions.
+function openGuestEditor(pid, segIndex){
+  const pt=partyOfPerson(pid); if(!pt) return;
+  const m=(pt.members||[]).find(x=>x.id===pid); if(!m) return;
+  openOverlay(`<div class="ov-pad">
+    <h3 class="ov-title">Edit ${esc(m.name||pt.name)}</h3>
+    <div class="ge-grid">
+      <div class="ge-row"><label>Name</label><input class="ov-input" id="geName" value="${esc(m.name)}"/></div>
+      <div class="ge-two">
+        <div><label>Check-in</label><input class="ov-input" type="date" id="geCi" value="${esc(pt.checkIn||"")}"/></div>
+        <div><label>Check-out</label><input class="ov-input" type="date" id="geCo" value="${esc(pt.checkOut||"")}"/></div>
+      </div>
+      <div class="ge-two">
+        <div><label>Arrives</label><select class="ov-input" id="geArr">${dpOptions(m.arrTime||pt.arrTime||"afternoon")}</select></div>
+        <div><label>Leaves</label><select class="ov-input" id="geDep">${dpOptions(m.depTime||pt.depTime||"morning")}</select></div>
+      </div>
+      <div class="ge-two">
+        <div><label>Email</label><input class="ov-input" type="email" id="geEmail" value="${esc(pt.email||"")}" placeholder="optional"/></div>
+        <div><label>Phone</label><input class="ov-input" type="tel" id="gePhone" value="${esc(pt.phone||"")}" placeholder="optional"/></div>
+      </div>
+      <div class="ge-row"><label>Dietary / allergies</label><input class="ov-input" id="geDiet" value="${esc(m.diet||"")}" placeholder="optional"/></div>
+      ${(pt.members||[]).length>1?`<div class="ge-hint">Dates &amp; contact apply to the whole ${esc(pt.name)} party; name, times &amp; dietary are just for ${esc(m.name)}.</div>`:""}
+    </div>
+    <div class="ov-actions" style="flex-wrap:wrap; gap:8px;">
+      <button class="ov-btn" data-beds style="margin-right:auto;">Change beds / move&hellip;</button>
+      <button class="ov-btn" data-no>Cancel</button>
+      <button class="ov-btn primary" data-yes>Save</button>
+    </div>
+    <div style="text-align:right; margin-top:10px;"><button class="ov-btn danger" data-del style="font-size:12px; padding:5px 10px;">Delete guest</button></div>
+  </div>`);
+  const card=document.getElementById("overlayCard");
+  card.querySelector("[data-yes]").onclick=doSave;
+  function doSave(){
+    const name=(card.querySelector("#geName").value||"").trim();
+    if(name){ m.name=name; if(pt.type==="individual") pt.name=name; }
+    let ci=card.querySelector("#geCi").value, co=card.querySelector("#geCo").value;
+    if(ci&&co&&co<=ci) co=isoAddDays(ci,1);
+    if(ci) pt.checkIn=ci; if(co) pt.checkOut=co;
+    m.arrTime=card.querySelector("#geArr").value; m.depTime=card.querySelector("#geDep").value;
+    pt.email=card.querySelector("#geEmail").value.trim(); pt.phone=card.querySelector("#gePhone").value.trim();
+    m.diet=card.querySelector("#geDiet").value.trim();
+    closeOverlay();
+    renderParties(); renderGrid(); renderStatus(); refreshAux(); if(viewMode==="meals") renderMeals(); save();
+  }
+  card.querySelector("[data-no]").onclick=closeOverlay;
+  card.querySelector("[data-beds]").onclick=()=>{ closeOverlay(); openSplitMenu(pid, segIndex); };
+  card.querySelector("[data-del]").onclick=()=>{ closeOverlay(); delParty(pt.id); };
+}
+function openMovePicker(pid,segIndex){
+  const p=personById(pid); if(!p) return; const s=p.segs[segIndex]; if(!s) return;
+  const items=bedsFlat().filter(b=>b.id!==s.bed).map(b=>{ const free=bedFreeForWindow(b.id,s.from,s.to,pid);
+    return {label:`${b.room} / ${b.label}`, desc: free>0?`${free} free those nights`:"full those nights", fn:()=>{ if(moveSegment(pid,segIndex,b.id)) afterSeatChange(); } }; });
+  uiMenu(`Move ${p.first} (${fmtMD(s.from)}\u2013${fmtMD(s.to)}) to\u2026`, items);
+}
+function nextBookingStart(bedId, fromDate){ let best=null; seatedInBed(bedId).forEach(o=>{ if(o.ci>fromDate && (!best||o.ci<best)) best=o.ci; }); return best; }
+// Click an empty slot on the board to add a guest right there.
+function quickAddGuestAt(bedId, date){
+  const bed=findBed(bedId); if(!bed) return;
+  const room=roomNameOfBed(bedId);
+  const defOut = nextBookingStart(bedId,date) || isoAddDays(date,1);
+  openOverlay(`<div class="ov-pad">
+    <h3 class="ov-title">Add a guest</h3>
+    <p class="ov-msg">Placing into <b>${esc(room)} / ${esc(bed.label)}</b>. You can drag the bar afterwards to change the dates.</p>
+    <input class="ov-input" id="qaName" placeholder="Guest name" autocomplete="off" />
+    <div class="qa-dates">
+      <div><label class="qa-lab">Check-in</label><input class="ov-input" type="date" id="qaIn" value="${date}"/></div>
+      <div><label class="qa-lab">Check-out</label><input class="ov-input" type="date" id="qaOut" value="${defOut}"/></div>
+    </div>
+    <div class="ov-actions">
+      <button class="ov-btn" data-no>Cancel</button>
+      <button class="ov-btn primary" data-yes>Add &amp; place</button>
+    </div></div>`);
+  const card=document.getElementById("overlayCard");
+  const nameEl=card.querySelector("#qaName"); nameEl.focus();
+  const submit=()=>{
+    const name=(nameEl.value||"").trim(); if(!name){ nameEl.focus(); return; }
+    let ci=card.querySelector("#qaIn").value||date;
+    let co=card.querySelector("#qaOut").value||isoAddDays(ci,1);
+    if(co<=ci) co=isoAddDays(ci,1);
+    closeOverlay();
+    createGuestInBed(name, ci, co, bedId);
+  };
+  card.querySelector("[data-yes]").onclick=submit;
+  card.querySelector("[data-no]").onclick=closeOverlay;
+  nameEl.onkeydown=e=>{ if(e.key==="Enter") submit(); if(e.key==="Escape") closeOverlay(); };
+}
+function createGuestInBed(name, ci, co, bedId){
+  const pi=parties().length;
+  const m={id:uid("p_"), name};
+  const ptId=uid("pt_");
+  parties().push({id:ptId, name, type:"individual", color:PARTY_COLORS[pi%PARTY_COLORS.length], checkIn:ci, checkOut:co, members:[m], pref:"", roomGroup:"", arrTime:"afternoon", depTime:"morning", email:"", phone:""});
+  expandedParties.add(ptId);
+  if(bedFreeForWindow(bedId,ci,co,m.id)>=1){ seats()[m.id]=bedId; }
+  else { flash(`Added ${name}, but ${findBed(bedId)?.label||"that bed"} is full for those nights — they're in the list without a bed.`); }
+  armed=null;
+  renderParties(); renderGrid(); renderStatus(); refreshAux(); save();
+}
+function setRailTab(tab){
+  railTab=tab;
+  document.getElementById("secGuests").style.display = tab==="guests"?"":"none";
+  document.getElementById("secLayout").style.display = tab==="layout"?"":"none";
+  document.getElementById("tabGuests").classList.toggle("active",tab==="guests");
+  document.getElementById("tabLayout").classList.toggle("active",tab==="layout");
+  if(tab==="layout" && !editorOpen){ editorOpen=true; renderEditor(); }
+}
+function openIWantMenu(){
+  const adv = uiMode!=="simple";
+  const items=[
+    {label:"Add a guest or stay", desc:"Set a name and dates, then place them.", fn:focusAddGuest},
+    {label:"Put a guest in a bed", desc:"Tap a guest\u2019s place button, then tap a bed.", fn:()=>{ focusPanel(); flash("Tap a guest\u2019s \u201cplace\u201d button on the left, then tap a bed."); }},
+    {label:"Auto-fill the empty guests", desc:"Place everyone who has no bed yet.", fn:autoSuggest},
+    {label:"Reorder rooms & beds", desc:"Drag the \u2630 handles on the left of the board.", fn:()=>{ setRailTab("layout"); flash("On the board, drag the \u2630 handle by any bed (or room) to reorder it.",{ok:true}); }},
+    {label:"Block the whole house", desc:"Hold every bed for one group / private event.", fn:()=>openHouseBlockEditor()},
+  ];
+  if(adv) items.push({label:"Improve current placements", desc:"Suggestions to tidy up & resolve conflicts.", fn:openImproveMenu});
+  if(adv) items.push({label:"Move someone mid-stay (split a stay)", desc:"How to change a guest\u2019s bed partway through.", fn:()=>toggleHelp(true,"help-split")});
+  items.push({label:"Add a note to a day", desc:"e.g. July 4 \u2014 Independence Day.", fn:pickDayToNote});
+  if(adv) items.push({label:"Plan who\u2019s eating", desc:"See breakfast / lunch / dinner head counts per day.", fn:()=>{ viewMode="meals"; renderMeals(); renderViewMode(); }});
+  if(adv) items.push({label:"Share a read-only sheet", desc:"A clean file to text or email the family.", fn:downloadReadOnly});
+  items.push({label:"Take a quick tour", desc:"A 30-second walkthrough of the basics.", fn:startTour});
+  items.push({label:"See how everything works", desc:"Open the full help guide.", fn:()=>toggleHelp(true,"help-basics")});
+  uiMenu("I want to\u2026", items);
+}
+
+
+init();
+</script>
+</body>
+</html>
